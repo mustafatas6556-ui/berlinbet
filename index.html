@@ -1268,6 +1268,31 @@
 
   <main class="shell">
     <section id="mainColumn">
+      <div class="panel-card" id="accountPanel">
+        <h2 style="font-size: 18px; font-weight: 900; margin-bottom: 6px;">Cihazlar Arası Eşitleme</h2>
+        <p id="syncStatus" role="status" aria-live="polite" style="font-size: 12px; color: var(--text-secondary);">
+          Bu cihazda yerel olarak kayıtlı.
+        </p>
+        <div id="authControls" class="form-grid">
+          <div>
+            <label class="field-lbl" for="accountEmail">E-posta</label>
+            <input id="accountEmail" class="stake-input" type="email" autocomplete="email" placeholder="E-posta adresin" />
+          </div>
+          <div>
+            <label class="field-lbl" for="accountPassword">Şifre</label>
+            <input id="accountPassword" class="stake-input" type="password" autocomplete="current-password" placeholder="En az 8 karakter" />
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn-lime-sm" onclick="signIn()">Giriş yap</button>
+            <button type="button" class="btn-blue-sm" onclick="signUp()">Hesap oluştur</button>
+          </div>
+        </div>
+        <div id="signedInControls" style="display: none; margin-top: 10px;">
+          <span id="signedInEmail" style="font-size: 12px; color: var(--text-secondary);"></span>
+          <button type="button" class="btn-ghost" style="margin-left: 8px;" onclick="signOut()">Çıkış yap</button>
+        </div>
+      </div>
+
       <!-- Bülten ve Canlı Görünümü (Tamamen Ayrı Ekranlar) -->
       <div id="matchesView">
         <div class="toolbar">
@@ -1484,12 +1509,26 @@
     </aside>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script>
     /* ==========================================================================
        Constants & Football Market Builder
        ========================================================================== */
     const INITIAL_BALANCE = 100000;
     const STORAGE_KEY = "berlinbet_v3_state";
+    const LOCAL_OWNER_KEY = "berlinbet_v3_owner";
+    const CLOUD_TABLE = "berlinbet_user_state";
+    const SUPABASE_URL = window.BERLINBET_SUPABASE_URL || "";
+    const SUPABASE_ANON_KEY = window.BERLINBET_SUPABASE_ANON_KEY || "";
+    const supabaseClient = SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+    let currentUser = null;
+    let loadedUserId = null;
+    let applyingRemoteState = false;
+    let cloudSaveTimer = null;
+    let lastCloudUpdatedAt = "";
 
     const LEAGUES = [
       "Tümü",
@@ -1935,32 +1974,242 @@
       };
     }
 
+    function normalizeState(parsed) {
+      const value = parsed && typeof parsed === "object" ? parsed : {};
+      const defaults = defaultState();
+      return {
+        ...defaults,
+        ...value,
+        balance: typeof value.balance === "number" ? value.balance : INITIAL_BALANCE,
+        slip: Array.isArray(value.slip) ? value.slip : [],
+        coupons: Array.isArray(value.coupons) ? value.coupons : [],
+        transactions: Array.isArray(value.transactions) ? value.transactions : defaults.transactions,
+        apiKey: typeof value.apiKey === "string" ? value.apiKey : "",
+        selectedApiLeagues: Array.isArray(value.selectedApiLeagues) ? value.selectedApiLeagues : [...POPULAR_API_LEAGUE_KEYS],
+        customApiLeagues: Array.isArray(value.customApiLeagues) ? value.customApiLeagues : [],
+        expandedMatches: value.expandedMatches && typeof value.expandedMatches === "object" ? value.expandedMatches : {}
+      };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
-        const parsed = JSON.parse(raw);
-        return {
-          ...defaultState(),
-          ...parsed,
-          balance: typeof parsed.balance === "number" ? parsed.balance : INITIAL_BALANCE,
-          slip: Array.isArray(parsed.slip) ? parsed.slip : [],
-          coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
-          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : defaultState().transactions,
-          selectedApiLeagues: Array.isArray(parsed.selectedApiLeagues) ? parsed.selectedApiLeagues : [...POPULAR_API_LEAGUE_KEYS],
-          customApiLeagues: Array.isArray(parsed.customApiLeagues) ? parsed.customApiLeagues : []
-        };
+        return normalizeState(JSON.parse(raw));
       } catch {
         return defaultState();
       }
     }
 
-    function saveState() {
+    function saveLocalState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch {
-        // Ignore localStorage quota restrictions
+        // Ignore localStorage quota restrictions.
       }
+    }
+
+    function saveState() {
+      saveLocalState();
+      if (!currentUser || applyingRemoteState || !supabaseClient) return;
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => {
+        void saveCloudState();
+      }, 500);
+    }
+
+    function setSyncStatus(message, isError = false) {
+      const status = document.getElementById("syncStatus");
+      status.textContent = message;
+      status.style.color = isError ? "var(--loss)" : "var(--text-secondary)";
+    }
+
+    function renderAuthControls() {
+      const signedIn = Boolean(currentUser);
+      document.getElementById("authControls").style.display = signedIn ? "none" : "grid";
+      document.getElementById("signedInControls").style.display = signedIn ? "block" : "none";
+      document.getElementById("signedInEmail").textContent = signedIn ? `Giriş yapıldı: ${currentUser.email}` : "";
+    }
+
+    async function signUp() {
+      if (!supabaseClient) {
+        setSyncStatus("Eşitleme kurulumu tamamlanmamış. Supabase ayarlarını eklemek gerekiyor.", true);
+        return;
+      }
+      const email = document.getElementById("accountEmail").value.trim();
+      const password = document.getElementById("accountPassword").value;
+      if (!email || password.length < 8) {
+        setSyncStatus("E-posta adresini gir ve en az 8 karakterli bir şifre kullan.", true);
+        return;
+      }
+      setSyncStatus("Hesap oluşturuluyor...");
+      const { error, data } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: `${window.location.origin}${window.location.pathname}` }
+      });
+      if (error) {
+        setSyncStatus(`Hesap oluşturulamadı: ${error.message}`, true);
+        return;
+      }
+      setSyncStatus(data.session
+        ? "Hesap oluşturuldu. Verilerin eşitleniyor..."
+        : "Hesap oluşturuldu. E-postana gelen doğrulama bağlantısına tıkla, sonra giriş yap.");
+    }
+
+    async function signIn() {
+      if (!supabaseClient) {
+        setSyncStatus("Eşitleme kurulumu tamamlanmamış. Supabase ayarlarını eklemek gerekiyor.", true);
+        return;
+      }
+      const email = document.getElementById("accountEmail").value.trim();
+      const password = document.getElementById("accountPassword").value;
+      if (!email || !password) {
+        setSyncStatus("E-posta adresini ve şifreni gir.", true);
+        return;
+      }
+      setSyncStatus("Giriş yapılıyor...");
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) setSyncStatus(`Giriş yapılamadı: ${error.message}`, true);
+    }
+
+    async function signOut() {
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) setSyncStatus(`Çıkış yapılamadı: ${error.message}`, true);
+    }
+
+    function refreshAppFromState() {
+      renderFilters();
+      renderCouponStatusStrip();
+      renderMatches();
+      renderSlip();
+      renderCouponsView();
+      renderWalletView();
+    }
+
+    async function saveCloudState() {
+      if (!supabaseClient || !currentUser || applyingRemoteState) return;
+      const user = currentUser;
+      setSyncStatus("Veriler eşitleniyor...");
+      const { data, error } = await supabaseClient
+        .from(CLOUD_TABLE)
+        .upsert({
+          user_id: user.id,
+          state,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "user_id" })
+        .select("updated_at")
+        .single();
+      if (error) {
+        setSyncStatus(`Eşitleme başarısız: ${error.message}`, true);
+        return;
+      }
+      if (currentUser?.id !== user.id) return;
+      lastCloudUpdatedAt = data.updated_at;
+      localStorage.setItem(LOCAL_OWNER_KEY, user.id);
+      setSyncStatus("Veriler bu hesapla eşitlendi.");
+    }
+
+    async function loadCloudState(user) {
+      const { data, error } = await supabaseClient
+        .from(CLOUD_TABLE)
+        .select("state, updated_at")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (currentUser?.id !== user.id) return;
+
+      const localOwner = localStorage.getItem(LOCAL_OWNER_KEY);
+      applyingRemoteState = true;
+      try {
+        if (data) {
+          state = normalizeState(data.state || {});
+          lastCloudUpdatedAt = data.updated_at || "";
+        } else {
+          if (localOwner && localOwner !== user.id) state = defaultState();
+          lastCloudUpdatedAt = "";
+        }
+        localStorage.setItem(LOCAL_OWNER_KEY, user.id);
+        saveLocalState();
+      } finally {
+        applyingRemoteState = false;
+      }
+      refreshAppFromState();
+      if (!data) await saveCloudState();
+      else setSyncStatus("Veriler bu hesapla eşitlendi.");
+    }
+
+    async function activateUser(user) {
+      if (currentUser?.id !== user?.id) {
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = null;
+      }
+      currentUser = user;
+      renderAuthControls();
+      if (!user) {
+        loadedUserId = null;
+        lastCloudUpdatedAt = "";
+        setSyncStatus(supabaseClient
+          ? "Giriş yaparak verilerini cihazların arasında eşitle."
+          : "Bu cihazda yerel olarak kayıtlı. Eşitleme için kurulum gerekiyor.");
+        return;
+      }
+      if (loadedUserId === user.id) return;
+      loadedUserId = user.id;
+      setSyncStatus("Buluttaki veriler yükleniyor...");
+      try {
+        await loadCloudState(user);
+      } catch (error) {
+        loadedUserId = null;
+        setSyncStatus(`Bulut verileri yüklenemedi: ${error.message}`, true);
+      }
+    }
+
+    async function checkCloudForUpdates() {
+      if (!supabaseClient || !currentUser || document.hidden || cloudSaveTimer) return;
+      const user = currentUser;
+      const { data, error } = await supabaseClient
+        .from(CLOUD_TABLE)
+        .select("state, updated_at")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (error) {
+        if (currentUser?.id !== user.id) return;
+        setSyncStatus(`Eşitleme kontrol edilemedi: ${error.message}`, true);
+        return;
+      }
+      if (currentUser?.id !== user.id) return;
+      if (!data || !data.updated_at || data.updated_at <= lastCloudUpdatedAt) return;
+      applyingRemoteState = true;
+      try {
+        state = normalizeState(data.state || {});
+        lastCloudUpdatedAt = data.updated_at;
+        localStorage.setItem(LOCAL_OWNER_KEY, user.id);
+        saveLocalState();
+      } finally {
+        applyingRemoteState = false;
+      }
+      refreshAppFromState();
+      setSyncStatus("Diğer cihazdaki değişiklikler eşitlendi.");
+    }
+
+    async function initializeCloudSync() {
+      if (!supabaseClient) {
+        setSyncStatus("Bu cihazda yerel olarak kayıtlı. Eşitleme için Supabase ayarları gerekiyor.");
+        return;
+      }
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        setTimeout(() => {
+          void activateUser(session?.user || null);
+        }, 0);
+      });
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
+      await activateUser(data.session?.user || null);
+      window.setInterval(() => {
+        void checkCloudForUpdates();
+      }, 15000);
     }
 
     let state = loadState();
@@ -2933,6 +3182,10 @@
     renderCouponStatusStrip();
     renderMatches();
     renderSlip();
+    renderAuthControls();
+    void initializeCloudSync().catch((error) => {
+      setSyncStatus(`Eşitleme başlatılamadı: ${error.message}`, true);
+    });
   </script>
 </body>
 </html>
