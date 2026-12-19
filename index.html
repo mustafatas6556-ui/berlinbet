@@ -91,7 +91,7 @@
     .topbar-inner {
       max-width: 100%;
       margin: 0 auto;
-      padding: 8px 12px;
+      padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: flex-start;
@@ -260,6 +260,75 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 6px;
       align-items: start;
+    }
+
+    .toolbar {
+      padding: 8px;
+      gap: 8px;
+    }
+
+    .toolbar-row {
+      gap: 6px;
+    }
+
+    .search-input {
+      min-width: 0;
+      font-size: 12px;
+      padding: 7px 10px;
+    }
+
+    .match-card {
+      padding: 9px 10px;
+    }
+
+    .team-name {
+      font-size: 12px;
+    }
+
+    .odds-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .odds-btn {
+      padding: 6px 4px;
+      min-height: 44px;
+    }
+
+    .odds-lbl {
+      font-size: 9px;
+    }
+
+    .odds-val {
+      font-size: 12px;
+    }
+
+    .quick-stakes {
+      gap: 6px;
+    }
+
+    .q-stake-btn {
+      min-height: 36px;
+      font-size: 11px;
+    }
+
+    .coupon-summary-btn {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 6px 8px;
+      padding: 12px;
+    }
+
+    .coupon-time-col {
+      font-size: 11px;
+    }
+
+    .coupon-odds-col {
+      font-size: 11px;
+      padding: 2px 6px;
+    }
+
+    .coupon-stake-col {
+      font-size: 12px;
     }
 
     /* ==========================================================================
@@ -580,8 +649,7 @@
        Coupon Slip Sidebar
        ========================================================================== */
     .slip-panel {
-      position: sticky;
-      top: 76px;
+      position: static;
       background: var(--bg-surface);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
@@ -1230,111 +1298,6 @@
       color: var(--accent-blue);
     }
 
-    @media (max-width: 1020px) {
-      .slip-panel {
-        position: static;
-      }
-    }
-
-    @media (max-width: 600px) {
-      .topbar-inner {
-        padding-left: 10px;
-        padding-right: 10px;
-      }
-
-      .brand-mark {
-        width: 28px;
-        height: 28px;
-        font-size: 14px;
-      }
-
-      .brand-title {
-        font-size: 14px;
-      }
-
-      .wallet-label {
-        font-size: 9px;
-      }
-
-      .wallet-amount {
-        font-size: 12px;
-      }
-
-      .shell {
-        padding: 5px;
-        padding-bottom: 76px;
-        gap: 5px;
-      }
-
-      .toolbar {
-        padding: 8px;
-        gap: 8px;
-      }
-
-      .toolbar-row {
-        gap: 6px;
-      }
-
-      .search-input {
-        min-width: 0;
-        font-size: 12px;
-        padding: 7px 10px;
-      }
-
-      .match-card {
-        padding: 9px 10px;
-      }
-
-      .team-name {
-        font-size: 12px;
-      }
-
-      .odds-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 5px;
-      }
-
-      .odds-btn {
-        padding: 6px 4px;
-        min-height: 44px;
-      }
-
-      .odds-lbl {
-        font-size: 9px;
-      }
-
-      .odds-val {
-        font-size: 12px;
-      }
-
-      .quick-stakes {
-        gap: 6px;
-      }
-
-      .q-stake-btn {
-        min-height: 36px;
-        font-size: 11px;
-      }
-
-      .coupon-summary-btn {
-        grid-template-columns: minmax(0, 1fr) auto auto;
-        gap: 6px 8px;
-        padding: 12px;
-      }
-
-      .coupon-time-col {
-        font-size: 11px;
-      }
-
-      .coupon-odds-col {
-        font-size: 11px;
-        padding: 2px 6px;
-      }
-
-      .coupon-stake-col {
-        font-size: 12px;
-      }
-    }
   </style>
 </head>
 <body>
@@ -1361,7 +1324,7 @@
         </button>
       </nav>
 
-      <div class="wallet-box" style="padding: 6px 14px;">
+      <div class="wallet-box">
         <div>
           <div class="wallet-label">Bakiye</div>
           <div class="wallet-amount" id="headerBalance">100.000,00 TL</div>
