@@ -14,3 +14,7 @@ services:
         sync: false
       - key: ODDS_LEAGUE_KEY
         value: soccer_turkey_super_league
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

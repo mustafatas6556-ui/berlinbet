@@ -8,9 +8,18 @@ const port = Number(process.env.PORT || 4173);
 const apiKey = process.env.ODDS_API_KEY || "";
 const leagueKey = process.env.ODDS_LEAGUE_KEY || "soccer_turkey_super_league";
 const sitePassword = process.env.SITE_PASSWORD || "";
+const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const stateTable = "berlinbet_shared_state";
 const cacheTtlMs = 60_000;
 const cache = new Map();
 const inFlight = new Map();
+const defaultSharedState = {
+  balance: 100000,
+  slip: [],
+  coupons: [],
+  transactions: []
+};
 
 function send(res, status, type, body, extraHeaders = {}) {
   res.writeHead(status, {
@@ -68,6 +77,82 @@ function readForm(req, maxBytes = 16_384) {
     req.on("end", () => resolve(new URLSearchParams(body)));
     req.on("error", reject);
   });
+}
+
+function readJsonBody(req, maxBytes = 1_000_000) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk;
+      if (Buffer.byteLength(body) > maxBytes) {
+        reject(new Error("Request too large"));
+        req.destroy();
+      }
+    });
+    req.on("end", () => {
+      try {
+        resolve(JSON.parse(body));
+      } catch {
+        reject(new Error("Invalid JSON"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function normalizeSharedState(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  if (!Number.isFinite(value.balance) || value.balance < 0) return null;
+  if (!Array.isArray(value.slip) || !Array.isArray(value.coupons) || !Array.isArray(value.transactions)) return null;
+  if (value.slip.length > 100 || value.coupons.length > 5000 || value.transactions.length > 5000) return null;
+  return {
+    balance: value.balance,
+    slip: value.slip,
+    coupons: value.coupons,
+    transactions: value.transactions
+  };
+}
+
+async function supabaseRequest(pathname, options = {}) {
+  if (!supabaseUrl || !supabaseServiceRoleKey) throw new Error("Shared database is not configured");
+  return fetch(`${supabaseUrl}/rest/v1/${pathname}`, {
+    ...options,
+    headers: {
+      apikey: supabaseServiceRoleKey,
+      Authorization: `Bearer ${supabaseServiceRoleKey}`,
+      "Content-Type": "application/json",
+      ...options.headers
+    }
+  });
+}
+
+async function readSharedState() {
+  const response = await supabaseRequest(`${stateTable}?id=eq.1&select=state,updated_at`);
+  if (!response.ok) throw new Error("Shared state read failed");
+  const rows = await response.json();
+  if (!rows.length) return { initialized: false, state: defaultSharedState, updatedAt: "" };
+  return {
+    initialized: true,
+    state: normalizeSharedState(rows[0].state) || defaultSharedState,
+    updatedAt: rows[0].updated_at
+  };
+}
+
+async function writeSharedState(state) {
+  const current = await readSharedState();
+  const response = current.initialized
+    ? await supabaseRequest(`${stateTable}?id=eq.1`, {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ state, updated_at: new Date().toISOString() })
+      })
+    : await supabaseRequest(stateTable, {
+        method: "POST",
+        headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+        body: JSON.stringify({ id: 1, state, updated_at: new Date().toISOString() })
+      });
+  if (!response.ok) throw new Error("Shared state write failed");
+  return readSharedState();
 }
 
 async function fetchJson(url) {
@@ -145,6 +230,29 @@ const server = http.createServer(async (req, res) => {
   if (!isAuthorized(req)) {
     if (url.pathname.startsWith("/api/")) return sendJson(res, 401, { error: "Authentication required" });
     return send(res, 200, "text/html; charset=utf-8", loginPage());
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/state") {
+    try {
+      return sendJson(res, 200, await readSharedState());
+    } catch {
+      return sendJson(res, 503, { error: "Shared state database is unavailable" });
+    }
+  }
+
+  if (req.method === "PUT" && url.pathname === "/api/state") {
+    let incoming;
+    try {
+      incoming = normalizeSharedState(await readJsonBody(req));
+    } catch {
+      return sendJson(res, 400, { error: "Invalid shared state" });
+    }
+    if (!incoming) return sendJson(res, 400, { error: "Invalid shared state" });
+    try {
+      return sendJson(res, 200, await writeSharedState(incoming));
+    } catch {
+      return sendJson(res, 503, { error: "Shared state database is unavailable" });
+    }
   }
 
   if (req.method === "GET" && url.pathname === "/api/odds") {

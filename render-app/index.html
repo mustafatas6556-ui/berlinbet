@@ -1773,7 +1773,10 @@
             <h2 style="font-size: 15px; font-weight: 900; color: #38BDF8; margin-bottom: 6px;">The Odds API</h2>
             <p style="font-size: 12px; color: var(--text-secondary);">
               Maçlar tüm ziyaretçilere aynı The Odds API kaynağından sunulur. API anahtarı sunucu ayarlarında güvenli tutulur.
-              Bakiye ve kuponlar yalnızca bu cihazda saklanır.
+              Site parolasını bilen herkes ortak bakiye ve kuponları kullanır.
+            </p>
+            <p id="sharedStateStatus" role="status" aria-live="polite" style="font-size: 11px; color: var(--text-secondary); margin-top: 8px;">
+              Ortak veritabanına bağlanıyor...
             </p>
           </div>
         </div>
@@ -2186,10 +2189,66 @@
       }
     }
 
+    let sharedSaveTimer = null;
+    let syncingSharedState = false;
+    let applyingRemoteState = false;
+    let lastSharedUpdatedAt = "";
+    let sharedWritePromise = null;
+    let lastSharedPayload = "";
+
+    function sharedStatePayload() {
+      return {
+        balance: state.balance,
+        slip: state.slip,
+        coupons: state.coupons,
+        transactions: state.transactions
+      };
+    }
+
+    function setSharedStateStatus(message, isError = false) {
+      const element = document.getElementById("sharedStateStatus");
+      if (!element) return;
+      element.textContent = message;
+      element.style.color = isError ? "#FCA5A5" : "var(--text-secondary)";
+    }
+
+    async function putSharedState() {
+      if (sharedWritePromise) await sharedWritePromise;
+      const write = fetch("/api/state", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sharedStatePayload())
+      });
+      sharedWritePromise = write;
+      let response;
+      try {
+        response = await write;
+      } finally {
+        if (sharedWritePromise === write) sharedWritePromise = null;
+      }
+      if (!response.ok) throw new Error("Shared state save failed");
+      const saved = await response.json();
+      lastSharedUpdatedAt = saved.updatedAt || lastSharedUpdatedAt;
+      setSharedStateStatus("Ortak bakiye ve kuponlar güncel.");
+      return saved;
+    }
+
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch {}
+      if (applyingRemoteState) return;
+      const payload = JSON.stringify(sharedStatePayload());
+      if (payload === lastSharedPayload) return;
+      lastSharedPayload = payload;
+      clearTimeout(sharedSaveTimer);
+      sharedSaveTimer = setTimeout(() => {
+        sharedSaveTimer = null;
+        putSharedState().catch(() => {
+          lastSharedPayload = "";
+          setSharedStateStatus("Ortak veriler kaydedilemedi; veritabanı ayarlarını kontrol edin.", true);
+        });
+      }, 250);
     }
 
     let state = loadState();
@@ -2940,6 +2999,7 @@
       localStorage.removeItem(STORAGE_KEY);
       state = defaultState();
       fixtures = [];
+      saveState();
       updateBadges();
       renderLeagueFilterStrip();
       renderMatches();
@@ -3057,6 +3117,7 @@
         const scoreById = new Map(
           (Array.isArray(liveScores) ? liveScores : []).map((game) => [game.id, game])
         );
+        const now = Date.now();
 
         fixtures = (Array.isArray(games) ? games : []).slice(0, 15).map((g, idx) => {
           const bm = g.bookmakers?.[0]?.markets?.[0]?.outcomes || [];
@@ -3067,8 +3128,8 @@
           const scoreRows = Array.isArray(scoreGame?.scores) ? scoreGame.scores : [];
           const homeScoreRow = scoreRows.find((row) => row.name === g.home_team);
           const awayScoreRow = scoreRows.find((row) => row.name === g.away_team);
-          const isLive = !!scoreGame && !scoreGame.completed;
           const commence = new Date(g.commence_time);
+          const isLive = !!scoreGame && !scoreGame.completed && !Number.isNaN(commence.getTime()) && commence.getTime() <= now;
           const kickoff = isLive
             ? "Canlı"
             : commence.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
@@ -3103,6 +3164,53 @@
     renderCouponsView();
     renderWalletView();
 
+    function applySharedState(shared) {
+      if (!shared?.state) return;
+      applyingRemoteState = true;
+      state = {
+        ...state,
+        balance: shared.state.balance,
+        slip: shared.state.slip,
+        coupons: shared.state.coupons,
+        transactions: shared.state.transactions
+      };
+      lastSharedPayload = JSON.stringify(sharedStatePayload());
+      lastSharedUpdatedAt = shared.updatedAt || lastSharedUpdatedAt;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+      applyingRemoteState = false;
+      updateBadges();
+      renderMatches();
+      renderSlip();
+      renderCouponStatusStrip();
+      renderCouponsView();
+      renderWalletView();
+    }
+
+    async function syncSharedState(initial = false) {
+      if (syncingSharedState || sharedWritePromise || sharedSaveTimer) return;
+      syncingSharedState = true;
+      try {
+        const response = await fetch("/api/state", { cache: "no-store" });
+        if (!response.ok) throw new Error("Shared state unavailable");
+        let shared = await response.json();
+        if (!shared.initialized) {
+          shared = await putSharedState();
+          applySharedState(shared);
+        } else if (initial || shared.updatedAt > lastSharedUpdatedAt) {
+          applySharedState(shared);
+        }
+        setSharedStateStatus("Ortak bakiye ve kuponlar eşitleniyor.");
+      } catch {
+        setSharedStateStatus("Ortak veriler eşitlenemedi; Supabase ayarlarını kontrol edin.", true);
+      } finally {
+        syncingSharedState = false;
+      }
+    }
+
+    syncSharedState(true);
+    setInterval(() => syncSharedState(false), 3000);
     refreshBulletin();
     setInterval(refreshBulletin, 60_000);
   </script>
