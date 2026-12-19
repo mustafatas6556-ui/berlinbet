@@ -19,7 +19,9 @@ const defaultSharedState = {
   slip: [],
   coupons: [],
   transactions: [],
-  selectedApiLeagues: [leagueKey]
+  selectedApiLeagues: [leagueKey],
+  cachedFixtures: [],
+  cachedScores: []
 };
 
 function send(res, status, type, body, extraHeaders = {}) {
@@ -109,12 +111,18 @@ function normalizeSharedState(value) {
   const selectedApiLeagues = Array.isArray(value.selectedApiLeagues)
     ? [...new Set(value.selectedApiLeagues.filter((key) => typeof key === "string" && /^[a-z0-9_]+$/.test(key)))]
     : [...defaultSharedState.selectedApiLeagues];
+  const cachedFixtures = Array.isArray(value.cachedFixtures) ? value.cachedFixtures.slice(0, 300) : undefined;
+  const cachedScores = Array.isArray(value.cachedScores) ? value.cachedScores.slice(0, 300) : undefined;
+  if ([cachedFixtures, cachedScores].filter(Boolean).some((items) => items.some((item) => !item || typeof item !== "object" || Array.isArray(item)))) return null;
+  if (Buffer.byteLength(JSON.stringify({ cachedFixtures, cachedScores })) > 700_000) return null;
   return {
     balance: value.balance,
     slip: value.slip,
     coupons: value.coupons,
     transactions: value.transactions,
-    selectedApiLeagues
+    selectedApiLeagues,
+    ...(cachedFixtures ? { cachedFixtures } : {}),
+    ...(cachedScores ? { cachedScores } : {})
   };
 }
 
@@ -157,16 +165,17 @@ async function selectedLeagueKeys() {
 
 async function writeSharedState(state) {
   const current = await readSharedState();
+  const nextState = { ...current.state, ...state };
   const response = current.initialized
     ? await supabaseRequest(`${stateTable}?id=eq.1`, {
         method: "PATCH",
         headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({ state, updated_at: new Date().toISOString() })
+        body: JSON.stringify({ state: nextState, updated_at: new Date().toISOString() })
       })
     : await supabaseRequest(stateTable, {
         method: "POST",
         headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
-        body: JSON.stringify({ id: 1, state, updated_at: new Date().toISOString() })
+        body: JSON.stringify({ id: 1, state: nextState, updated_at: new Date().toISOString() })
       });
   if (!response.ok) throw new Error("Shared state write failed");
   return readSharedState();
