@@ -18,7 +18,8 @@ const defaultSharedState = {
   balance: 100000,
   slip: [],
   coupons: [],
-  transactions: []
+  transactions: [],
+  selectedApiLeagues: [leagueKey]
 };
 
 function send(res, status, type, body, extraHeaders = {}) {
@@ -105,11 +106,15 @@ function normalizeSharedState(value) {
   if (!Number.isFinite(value.balance) || value.balance < 0) return null;
   if (!Array.isArray(value.slip) || !Array.isArray(value.coupons) || !Array.isArray(value.transactions)) return null;
   if (value.slip.length > 100 || value.coupons.length > 5000 || value.transactions.length > 5000) return null;
+  const selectedApiLeagues = Array.isArray(value.selectedApiLeagues)
+    ? [...new Set(value.selectedApiLeagues.filter((key) => typeof key === "string" && /^[a-z0-9_]+$/.test(key)))]
+    : [...defaultSharedState.selectedApiLeagues];
   return {
     balance: value.balance,
     slip: value.slip,
     coupons: value.coupons,
-    transactions: value.transactions
+    transactions: value.transactions,
+    selectedApiLeagues
   };
 }
 
@@ -141,6 +146,15 @@ async function readSharedState() {
   };
 }
 
+async function selectedLeagueKeys() {
+  try {
+    const shared = await readSharedState();
+    return shared.state.selectedApiLeagues;
+  } catch {
+    return [...defaultSharedState.selectedApiLeagues];
+  }
+}
+
 async function writeSharedState(state) {
   const current = await readSharedState();
   const response = current.initialized
@@ -156,6 +170,23 @@ async function writeSharedState(state) {
       });
   if (!response.ok) throw new Error("Shared state write failed");
   return readSharedState();
+}
+
+async function fetchSelectedLeagueData(resource, query) {
+  const leagues = await selectedLeagueKeys();
+  if (!leagues.length) return { status: 200, data: [] };
+
+  const results = await Promise.all(leagues.map((key) => {
+    const upstream = apiUrl(`/sports/${encodeURIComponent(key)}/${resource}/`, query);
+    return fetchJson(upstream);
+  }));
+  const failed = results.find((result) => result.status < 200 || result.status >= 300);
+  if (failed) return failed;
+
+  const games = results.flatMap((result) => Array.isArray(result.data) ? result.data : []);
+  const uniqueGames = [...new Map(games.map((game) => [game.id, game])).values()];
+  uniqueGames.sort((a, b) => new Date(a.commence_time) - new Date(b.commence_time));
+  return { status: 200, data: uniqueGames };
 }
 
 async function fetchJson(url) {
@@ -259,24 +290,34 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && url.pathname === "/api/odds") {
-    const upstream = apiUrl(`/sports/${encodeURIComponent(leagueKey)}/odds/`, {
-      regions: "eu",
-      markets: "h2h"
-    });
-    if (!upstream) return sendJson(res, 503, { error: "Odds API key is not configured" });
+    if (!apiKey) return sendJson(res, 503, { error: "Odds API key is not configured" });
     try {
-      const result = await fetchJson(upstream);
+      const result = await fetchSelectedLeagueData("odds", { regions: "eu", markets: "h2h" });
       return sendJson(res, result.status, result.data);
     } catch {
       return sendJson(res, 502, { error: "Odds provider is unavailable" });
     }
   }
 
-  if (req.method === "GET" && url.pathname === "/api/scores") {
-    const upstream = apiUrl(`/sports/${encodeURIComponent(leagueKey)}/scores/`, { daysFrom: "3" });
+  if (req.method === "GET" && url.pathname === "/api/sports") {
+    const upstream = apiUrl("/sports/", { all: "true" });
     if (!upstream) return sendJson(res, 503, { error: "Odds API key is not configured" });
     try {
       const result = await fetchJson(upstream);
+      if (result.status < 200 || result.status >= 300) return sendJson(res, result.status, result.data);
+      const soccerLeagues = (Array.isArray(result.data) ? result.data : [])
+        .filter((sport) => typeof sport.key === "string" && sport.key.startsWith("soccer_"))
+        .map(({ key, title, group }) => ({ key, title, group: group || "Diğer" }));
+      return sendJson(res, 200, soccerLeagues);
+    } catch {
+      return sendJson(res, 502, { error: "Odds provider is unavailable" });
+    }
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/scores") {
+    if (!apiKey) return sendJson(res, 503, { error: "Odds API key is not configured" });
+    try {
+      const result = await fetchSelectedLeagueData("scores", { daysFrom: "3" });
       return sendJson(res, result.status, result.data);
     } catch {
       return sendJson(res, 502, { error: "Odds provider is unavailable" });
