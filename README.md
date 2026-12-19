@@ -6,7 +6,7 @@ Render yayını, `render-app/` içindeki mevcut telefon tasarımını kullanır.
 
 1. [Render Blueprint’i başlat](https://render.com/deploy?repo=https://github.com/mustafatas6556-ui/berlinbet) ve GitHub erişimini onayla.
 2. Supabase projesinde SQL Editor’ü açıp `shared-state-setup.sql` dosyasını çalıştır.
-3. Supabase **Project Settings → API** içinden Project URL ve `service_role` anahtarını al. Render Environment ayarlarına `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` olarak gir. `service_role` anahtarını sohbete veya depoya koyma.
+3. Supabase **Project Settings → API Keys** içinden Project URL ve **Secret key** (veya eski `service_role` anahtarı) al. Render Environment ayarlarına `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` olarak gir. Gizli anahtarı sohbete veya depoya koyma.
 4. Deploy formunda `SITE_PASSWORD` için güçlü site parolası ve `ODDS_API_KEY` için The Odds API anahtarı gir. Bu değerler depoya eklenmez.
 5. Render servisi hazır olduğunda verdiği `onrender.com` adresini aç. Parolayı bilen herkes aynı maç, bakiye ve kupon verisini görür ve değiştirebilir.
 
