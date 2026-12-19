@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: berlinbet
+    runtime: node
+    rootDir: render-app
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: SITE_PASSWORD
+        sync: false
+      - key: ODDS_API_KEY
+        sync: false
+      - key: ODDS_LEAGUE_KEY
+        value: soccer_turkey_super_league

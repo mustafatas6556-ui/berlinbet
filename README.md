@@ -1,5 +1,15 @@
 # Berlinbet
 
+## Render ile kalıcı web yayını
+
+Render yayını, `render-app/` içindeki mevcut telefon tasarımını kullanır. Ziyaretçiler aynı The Odds API maç akışını görür; bakiye ve kuponlar her cihazın kendi tarayıcısında kalır. Site, ortak bir parolayla korunur.
+
+1. [Render Blueprint’i başlat](https://render.com/deploy?repo=https://github.com/mustafatas6556-ui/berlinbet) ve GitHub erişimini onayla.
+2. Deploy formunda `SITE_PASSWORD` için güçlü bir site parolası, `ODDS_API_KEY` için The Odds API anahtarı gir. Bu değerler depoya eklenmez.
+3. Render servisi hazır olduğunda verdiği `onrender.com` adresini Google veya Safari’de aç. Bağlantıyı bilen kişiler de site parolasını girmelidir.
+
+Ücretsiz Render servisi bir süre kullanılmayınca uykuya geçebilir; sonraki ilk açılış daha yavaş olabilir. Bakiye ve kuponlar aynı cihaz/tarayıcıda saklanır, cihazlar arasında aktarılmaz.
+
 ## Cihazlar arası eşitleme kurulumu
 
 1. Supabase projesinde **SQL Editor → New query** bölümünde `supabase-setup.sql` dosyasının içeriğini çalıştır.
