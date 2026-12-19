@@ -1,0 +1,3259 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BERLINBET — Futbol İddaa & Kupon Simülatörü</title>
+  <style>
+    /* ==========================================================================
+       Berlinbet Design Tokens & Dark Graphite / Neon Aesthetic
+       ========================================================================== */
+    :root {
+      --bg-base: #0D0F12;
+      --bg-surface: #16191F;
+      --bg-card: #1D2129;
+      --bg-elevated: #272C36;
+      --bg-hover: #2E3440;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #E2E8F0;
+      --text-secondary: #9CA3AF;
+      --text-muted: #6B7280;
+      --accent-lime: #E6FF00;
+      --accent-lime-dim: rgba(230, 255, 0, 0.14);
+      --accent-lime-border: rgba(230, 255, 0, 0.55);
+      --accent-blue: #00C2FF;
+      --accent-blue-dim: rgba(0, 194, 255, 0.14);
+      --accent-blue-border: rgba(0, 194, 255, 0.5);
+      --win: #22C55E;
+      --win-dim: rgba(34, 197, 94, 0.14);
+      --loss: #EF4444;
+      --loss-dim: rgba(239, 68, 68, 0.14);
+      --pending: #F59E0B;
+      --pending-dim: rgba(245, 158, 11, 0.14);
+      --cancelled: #9CA3AF;
+      --cancelled-dim: rgba(156, 163, 175, 0.16);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --ui-zoom: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #07090C;
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      line-height: 1.4;
+      min-height: 100vh;
+      max-width: 390px;
+      margin: 0 auto;
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      box-shadow: 0 0 48px rgba(0, 0, 0, 0.75);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 56px;
+    }
+
+    button,
+    input,
+    select {
+      font-family: inherit;
+      color: inherit;
+      background-color: var(--bg-card);
+      color-scheme: dark;
+    }
+
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    select:-webkit-autofill {
+      -webkit-text-fill-color: var(--text-primary);
+      -webkit-box-shadow: 0 0 0 1000px var(--bg-card) inset;
+      transition: background-color 5000s ease-in-out 0s;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+    }
+
+    /* ==========================================================================
+       Header & Top Navigation
+       ========================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(13, 15, 18, 0.95);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .topbar-inner {
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      order: 1;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .wallet-box {
+      order: 2;
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 4px 9px;
+      flex-shrink: 0;
+    }
+
+    .nav-tabs {
+      order: 3;
+      width: 100%;
+      margin-left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      background: var(--bg-surface);
+      padding: 3px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: 100%;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent-lime), #B8CC00);
+      color: #0D0F12;
+      font-weight: 900;
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      letter-spacing: -0.04em;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #7DD3FC;
+    }
+
+    .brand-title span {
+      color: var(--accent-lime);
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-surface);
+      padding: 3px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: 100%;
+      margin-left: auto;
+    }
+
+    .nav-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      min-height: 32px;
+    }
+
+    .nav-btn:hover {
+      color: #7DD3FC;
+      background: var(--bg-elevated);
+    }
+
+    .nav-btn.active {
+      background: var(--accent-lime);
+      color: #0D0F12;
+    }
+
+    .nav-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(13, 15, 18, 0.28);
+      color: #0D0F12;
+    }
+
+    .nav-btn:not(.active) .nav-badge {
+      background: var(--bg-elevated);
+      color: var(--accent-blue);
+    }
+
+    .wallet-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 5px 10px;
+      flex-shrink: 0;
+    }
+
+    .wallet-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .wallet-amount {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent-lime);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       Zoomable Stage & Main Two-Column Shell
+       ========================================================================== */
+    .zoom-stage {
+      width: 100%;
+      transform: none;
+      transform-origin: top center;
+      transition: transform 0.14s ease;
+    }
+
+    .shell {
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 6px;
+      padding-bottom: 76px;
+      transform: scale(var(--ui-zoom));
+      transform-origin: top center;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      align-items: start;
+    }
+
+    .shell.single-col {
+      grid-template-columns: minmax(0, 1fr);
+      padding-bottom: 24px;
+    }
+
+    .toolbar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      min-height: 36px;
+      font-size: 12px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #7DD3FC;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--win);
+      box-shadow: 0 0 8px var(--win);
+    }
+
+    .btn-ghost {
+      padding: 7px 10px;
+      min-height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+    }
+
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .filter-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+
+    .pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .pill.active {
+      background: var(--accent-lime);
+      border-color: var(--accent-lime);
+      color: #0D0F12;
+    }
+
+    .matches-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .panel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .match-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 5px 7px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.16s ease;
+    }
+
+    .match-card.live-card {
+      border-left: 3px solid var(--accent-lime);
+      background: linear-gradient(180deg, rgba(230, 255, 0, 0.03) 0%, var(--bg-surface) 100%);
+    }
+
+    .match-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .match-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 3px;
+      flex-wrap: wrap;
+    }
+
+    .league-badge {
+      font-size: 8px;
+      font-weight: 800;
+      color: #38BDF8;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 0px 5px;
+      border-radius: 999px;
+    }
+
+    .time-badge {
+      font-size: 9px;
+      font-weight: 700;
+      color: #FDE68A;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .time-badge.is-live {
+      color: var(--accent-lime);
+    }
+
+    .score-pill {
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #34D399;
+      font-weight: 900;
+      font-size: 9px;
+      padding: 0px 4px;
+      border-radius: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .teams-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .teams-names {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .team-name {
+      font-size: 10px;
+      font-weight: 800;
+      color: #7DD3FC;
+      word-break: break-word;
+    }
+
+    .team-name:first-child::after {
+      content: " -";
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .match-card.live-card .team-name {
+      color: #34D399;
+    }
+
+    .expand-btn {
+      font-size: 9px;
+      font-weight: 700;
+      color: #FDE68A;
+      background: var(--bg-card);
+      border: 1px solid rgba(253, 230, 138, 0.25);
+      padding: 2px 5px;
+      min-height: 20px;
+      border-radius: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .expand-btn:hover {
+      border-color: var(--accent-blue-border);
+      background: var(--accent-blue-dim);
+      color: #38BDF8;
+    }
+
+    .odds-section-title {
+      font-size: 8px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #A78BFA;
+      margin-bottom: 3px;
+    }
+
+    .odds-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 3px;
+    }
+
+    .odds-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      padding: 3px 4px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      transition: all 0.14s ease;
+      min-height: 26px;
+    }
+
+    .odds-btn:hover {
+      border-color: var(--accent-blue-border);
+      background: var(--bg-elevated);
+    }
+
+    .odds-btn.selected {
+      background: var(--accent-lime-dim);
+      border-color: var(--accent-lime);
+      box-shadow: inset 0 0 0 1px var(--accent-lime);
+    }
+
+    .odds-btn.selected .odds-val {
+      color: var(--accent-lime);
+    }
+
+    .odds-lbl {
+      font-size: 8px;
+      color: #93C5FD;
+      font-weight: 600;
+      text-align: left;
+      line-height: 1;
+    }
+
+    .odds-val {
+      font-size: 10px;
+      font-weight: 800;
+      color: #FDE68A;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .extra-markets {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* ==========================================================================
+       Coupon Slip Bottom Drawer (Altta Sabit, Tıklanınca Açılır)
+       ========================================================================== */
+    .slip-panel {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 390px;
+      z-index: 90;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-bottom: none;
+      border-radius: 16px 16px 0 0;
+      padding: 0;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      scroll-margin-top: 66px;
+    }
+
+    .slip-drawer-toggle {
+      width: 100%;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .slip-drawer-toggle:hover {
+      background: var(--bg-hover);
+    }
+
+    .slip-drawer-content {
+      display: none;
+      padding: 12px 14px 16px;
+      overflow-y: auto;
+    }
+
+    .slip-panel.open .slip-drawer-content {
+      display: block;
+    }
+
+    .slip-clear-btn {
+      display: none;
+    }
+
+    .slip-panel.open .slip-clear-btn {
+      display: inline-flex;
+    }
+
+    .slip-chevron {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--accent-lime);
+      transition: transform 0.18s ease;
+    }
+
+    .slip-panel.open .slip-chevron {
+      transform: rotate(180deg);
+    }
+
+    .slip-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: #7DD3FC;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .slip-count {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-lime);
+      color: #0D0F12;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slip-empty {
+      padding: 16px 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border: 1px dashed var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    .slip-items {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .slip-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    .slip-item-match {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .slip-item-pick {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent-lime);
+    }
+
+    .slip-item-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .slip-item-odd {
+      font-size: 11px;
+      font-weight: 900;
+      color: #38BDF8;
+      background: var(--accent-blue-dim);
+      border: 1px solid var(--accent-blue-border);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .remove-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--loss-dim);
+      color: #FCA5A5;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .meta-inputs {
+      margin-bottom: 10px;
+    }
+
+    .slip-field-input,
+    .stake-input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      min-height: 36px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .slip-field-input:focus,
+    .stake-input:focus {
+      border-color: var(--accent-lime);
+    }
+
+    .stake-group {
+      margin-bottom: 10px;
+    }
+
+    .stake-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #93C5FD;
+      margin-bottom: 5px;
+    }
+
+    .quick-stakes {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .q-stake-btn {
+      padding: 6px 4px;
+      min-height: 32px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      font-size: 11px;
+      font-weight: 800;
+      color: #FDE68A;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .q-stake-btn:hover {
+      border-color: var(--accent-lime-border);
+      background: var(--accent-lime-dim);
+      color: var(--accent-lime);
+    }
+
+    .summary-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .summary-row.total {
+      padding-top: 6px;
+      border-top: 1px dashed var(--border-subtle);
+      font-weight: 900;
+    }
+
+    .payout-val {
+      color: var(--accent-lime);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .place-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: var(--accent-lime);
+      color: #0D0F12;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      transition: opacity 0.15s ease;
+    }
+
+    .place-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .alert-msg {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--loss-dim);
+      color: #FCA5A5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .alert-msg.show {
+      display: block;
+    }
+
+    .alert-msg.ok {
+      background: var(--win-dim);
+      color: #34D399;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .coupon-approved-banner {
+      display: none;
+      margin-bottom: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(22, 163, 74, 0.95), rgba(34, 197, 94, 0.88));
+      color: #052E16;
+      border: 1px solid #86EFAC;
+      font-size: 13px;
+      font-weight: 900;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.28);
+    }
+
+    .coupon-approved-banner.show {
+      display: block;
+    }
+
+    .mobile-slip-bar {
+      display: none;
+    }
+
+    /* ==========================================================================
+       Login Overlay
+       ========================================================================== */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: #07090C;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-overlay.hidden {
+      display: none;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .login-brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin-bottom: 4px;
+    }
+
+    .login-subtitle {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: -8px;
+    }
+
+    .login-error {
+      display: none;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--loss-dim);
+      color: #FCA5A5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      text-align: center;
+    }
+
+    .login-error.show {
+      display: block;
+    }
+
+    .slip-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .coupon-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .coupon-search-wrap {
+      margin: 10px 0;
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .date-filter-input {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      min-height: 36px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #FDE68A;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .date-filter-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .coupon-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      margin-bottom: 8px;
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+
+    .coupon-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .coupon-summary-btn {
+      width: 100%;
+      padding: 10px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      transition: background 0.14s ease;
+    }
+
+    .coupon-summary-btn:hover {
+      background: var(--bg-elevated);
+    }
+
+    .coupon-summary-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .coupon-summary-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .coupon-name-badge {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent-lime);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .coupon-meta-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .coupon-date-pill {
+      color: #7DD3FC;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .coupon-odds-col {
+      font-size: 10px;
+      font-weight: 900;
+      color: #38BDF8;
+      background: var(--accent-blue-dim);
+      border: 1px solid var(--accent-blue-border);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .coupon-stake-col {
+      font-size: 11px;
+      font-weight: 800;
+      color: #FDE68A;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .coupon-chevron {
+      font-size: 9px;
+      color: var(--text-muted);
+      transition: transform 0.18s ease;
+      display: inline-block;
+    }
+
+    .coupon-item.open .coupon-chevron {
+      transform: rotate(180deg);
+      color: var(--accent-lime);
+    }
+
+    .coupon-details-panel {
+      display: none;
+      padding: 12px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(13, 15, 18, 0.45);
+    }
+
+    .coupon-item.open .coupon-details-panel {
+      display: block;
+    }
+
+    .coupon-details-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .coupon-legs {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: #93C5FD;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border-subtle);
+    }
+
+    .coupon-actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn-lime-sm {
+      padding: 7px 11px;
+      min-height: 34px;
+      border-radius: 7px;
+      background: var(--accent-lime);
+      color: #0D0F12;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-blue-sm {
+      padding: 7px 11px;
+      min-height: 34px;
+      border-radius: 7px;
+      background: var(--accent-blue-dim);
+      color: #38BDF8;
+      border: 1px solid var(--accent-blue-border);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .status-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .status-pill.pending {
+      background: var(--pending-dim);
+      color: #FDE68A;
+    }
+
+    .status-pill.won {
+      background: var(--win-dim);
+      color: #34D399;
+    }
+
+    .status-pill.lost {
+      background: var(--loss-dim);
+      color: #FCA5A5;
+    }
+
+    .status-pill.cancelled {
+      background: var(--cancelled-dim);
+      color: var(--cancelled);
+      border: 1px solid rgba(156, 163, 175, 0.3);
+    }
+
+    .leg-live-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+    }
+
+    .leg-live-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .leg-live-teams {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .leg-live-pick {
+      font-size: 10px;
+      color: #93C5FD;
+      font-weight: 600;
+    }
+
+    .leg-status-pill {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .leg-status-pill.coming {
+      background: var(--win-dim);
+      color: #34D399;
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .leg-status-pill.failing {
+      background: var(--loss-dim);
+      color: #FCA5A5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .leg-status-pill.waiting {
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border-color: var(--border-subtle);
+    }
+    .btn-danger-sm {
+      padding: 7px 11px;
+      min-height: 34px;
+      border-radius: 7px;
+      background: var(--loss-dim);
+      color: #FCA5A5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      font-size: 11px;
+      font-weight: 800;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-danger-sm:hover {
+      background: var(--loss);
+      color: #0D0F12;
+    }
+
+    .tx-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 11px;
+      background: var(--bg-card);
+      border-radius: var(--radius-sm);
+      margin-bottom: 7px;
+      font-size: 12px;
+      gap: 8px;
+    }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .analysis-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .analysis-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .analysis-val {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .analysis-val.win {
+      color: #34D399;
+    }
+
+    .analysis-val.loss {
+      color: #FCA5A5;
+    }
+
+    .analysis-val.accent {
+      color: var(--accent-lime);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .field-lbl {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #93C5FD;
+      margin-bottom: 4px;
+    }
+
+    /* ==========================================================================
+       API Multi-League Selector Styles
+       ========================================================================== */
+    .api-leagues-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .api-leagues-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .api-leagues-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .api-leagues-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 7px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding: 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .api-league-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .api-league-item:hover {
+      border-color: var(--accent-blue-border);
+      background: var(--bg-elevated);
+    }
+
+    .api-league-item.selected {
+      border-color: var(--accent-lime-border);
+      background: var(--accent-lime-dim);
+    }
+
+    .api-league-item input[type="checkbox"] {
+      accent-color: var(--accent-lime);
+      width: 15px;
+      height: 15px;
+      margin-top: 1px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .api-league-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .api-league-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: #7DD3FC;
+      line-height: 1.25;
+    }
+
+    .api-league-meta {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    .api-selected-count {
+      font-size: 11px;
+      font-weight: 800;
+      color: #38BDF8;
+    }
+
+    /* ==========================================================================
+       Mobile & Tablet Responsive Overrides
+       ========================================================================== */
+    @media (max-width: 720px) {
+      .shell {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 5px;
+        padding-bottom: 76px;
+        gap: 5px;
+      }
+
+      .slip-panel {
+        position: fixed;
+        left: 50%;
+        top: auto;
+        bottom: 0;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 390px;
+        z-index: 60;
+        padding: 0;
+      }
+
+      .mobile-slip-bar {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner {
+        max-width: 100%;
+        margin: 0 auto;
+        padding: 8px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        order: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .wallet-box {
+        order: 2;
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        padding: 4px 9px;
+        flex-shrink: 0;
+      }
+
+      .nav-tabs {
+        order: 3;
+        margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--bg-surface);
+        padding: 3px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        overflow-x: auto;
+        scrollbar-width: none;
+        max-width: 100%;
+      }
+
+      .brand-mark {
+        width: 28px;
+        height: 28px;
+        font-size: 14px;
+      }
+
+      .brand-title {
+        font-size: 14px;
+      }
+
+      .wallet-label {
+        font-size: 9px;
+      }
+
+      .wallet-amount {
+        font-size: 12px;
+      }
+
+      .nav-btn {
+        flex: 1;
+        justify-content: center;
+        padding: 7px 4px;
+        font-size: 11px;
+        min-height: 34px;
+      }
+
+      .toolbar {
+        padding: 8px;
+        gap: 8px;
+      }
+
+      .toolbar-row {
+        gap: 6px;
+      }
+
+      .search-input {
+        min-width: 0;
+        font-size: 12px;
+        padding: 7px 10px;
+      }
+
+      .match-card {
+        padding: 9px 10px;
+      }
+
+      .team-name {
+        font-size: 12px;
+      }
+
+      .odds-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+      .odds-btn {
+        padding: 6px 4px;
+        min-height: 44px;
+      }
+
+      .odds-lbl {
+        font-size: 9px;
+      }
+
+      .odds-val {
+        font-size: 12px;
+      }
+
+      .slip-panel {
+        padding: 0;
+      }
+
+      .quick-stakes {
+        gap: 6px;
+      }
+
+      .q-stake-btn {
+        min-height: 36px;
+        font-size: 11px;
+      }
+
+      .coupon-summary-btn {
+        padding: 9px 10px;
+      }
+
+      .coupon-odds-col {
+        font-size: 10px;
+        padding: 2px 5px;
+      }
+
+      .coupon-stake-col {
+        font-size: 11px;
+      }
+
+      .api-leagues-grid {
+        grid-template-columns: 1fr;
+        max-height: 230px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Giriş Ekranı -->
+  <div class="login-overlay" id="loginOverlay" role="dialog" aria-modal="true" aria-label="Giriş Yap">
+    <form class="login-card" onsubmit="handleLogin(event)">
+      <div class="login-brand">
+        <div class="brand-mark">B</div>
+        <div class="brand-title">BERLIN<span>BET</span></div>
+      </div>
+      <p class="login-subtitle">Devam etmek için giriş yapın</p>
+
+      <div>
+        <label class="field-lbl" for="loginUsername">Kullanıcı Adı</label>
+        <input
+          type="text"
+          id="loginUsername"
+          class="slip-field-input"
+          placeholder="Kullanıcı adı"
+          autocomplete="username"
+          required
+        />
+      </div>
+
+      <div>
+        <label class="field-lbl" for="loginPassword">Şifre</label>
+        <input
+          type="password"
+          id="loginPassword"
+          class="slip-field-input"
+          placeholder="Şifre"
+          autocomplete="current-password"
+          required
+        />
+      </div>
+
+      <div class="login-error" id="loginError"></div>
+
+      <button type="submit" class="place-btn">Giriş Yap</button>
+    </form>
+
+    <div class="login-card" id="savePassPrompt" style="display: none; text-align: center;">
+      <div class="brand-title" style="font-size: 14px;">Şifre Kaydedilsin mi?</div>
+      <p class="login-subtitle" style="margin-top: 0;">Bir dahaki sefere otomatik giriş yapılsın mı?</p>
+      <div style="display: flex; gap: 8px; justify-content: center;">
+        <button type="button" class="place-btn" onclick="respondSavePassword(true)">Evet, Kaydet</button>
+        <button type="button" class="btn-ghost" style="flex: 1;" onclick="respondSavePassword(false)">Hayır</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">B</div>
+        <div class="brand-title">BERLIN<span>BET</span></div>
+      </div>
+
+      <div class="wallet-box">
+        <div>
+          <div class="wallet-label">Bakiye</div>
+          <div class="wallet-amount" id="headerBalance">100.000,00 TL</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Ana sekmeler">
+        <button type="button" class="nav-btn active" data-view="bulletin" onclick="switchView('bulletin')">
+          Bülten <span class="nav-badge" id="preCountBadge">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="live" onclick="switchView('live')">
+          Canlı <span class="nav-badge" id="liveCountBadge">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="coupons" onclick="switchView('coupons')">
+          Kuponlarım <span class="nav-badge" id="couponCountBadge">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="wallet" onclick="switchView('wallet')">
+          Bakiye & API
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="zoom-stage" id="zoomStage">
+    <main class="shell">
+      <section id="mainColumn">
+        <!-- Bülten ve Canlı Görünümü -->
+        <div id="matchesView">
+          <div class="toolbar" style="padding: 9px 10px; gap: 8px;">
+            <div class="toolbar-row">
+              <input
+                type="text"
+                id="searchInput"
+                class="search-input"
+                placeholder="Takım veya lig ara..."
+                oninput="renderMatches()"
+              />
+              <div class="status-chip" id="feedStatus" style="padding: 5px 8px;">
+                <span class="live-dot"></span>
+                <span id="feedStatusText">Yerel</span>
+              </div>
+              <button type="button" class="btn-ghost" onclick="refreshBulletin()">↻</button>
+            </div>
+
+            <div class="filter-strip" id="leagueFilterStrip"></div>
+          </div>
+
+          <div class="matches-list" id="matchesList"></div>
+        </div>
+
+        <!-- Kuponlarım -->
+        <div id="couponsView" style="display: none;">
+          <div class="coupon-approved-banner" id="couponApprovedBanner">
+            Kupon onaylandı
+          </div>
+
+          <div class="panel-card">
+            <div class="coupon-head">
+              <h2 style="font-size: 15px; font-weight: 900; color: #38BDF8;">Kuponlarım</h2>
+            </div>
+
+            <div class="coupon-search-wrap">
+              <input
+                type="text"
+                id="couponSearchInput"
+                class="search-input"
+                placeholder="Kupon adı veya kod ara..."
+                oninput="renderCouponsView()"
+              />
+              <input
+                type="date"
+                id="couponDateFilter"
+                class="date-filter-input"
+                title="Bu tarihten bugüne kadar filtrele"
+                aria-label="Bu tarihten bugüne kadar filtrele"
+                onchange="renderCouponsView()"
+              />
+              <button type="button" class="btn-ghost" onclick="clearCouponSearch()">Temizle</button>
+            </div>
+
+            <div class="analysis-grid" id="couponAnalysisBox"></div>
+
+            <div class="filter-strip" style="margin-bottom: 10px;" id="couponStatusStrip"></div>
+            <div id="couponsHistoryList"></div>
+          </div>
+        </div>
+
+        <!-- Bakiye & API -->
+        <div id="walletView" style="display: none;">
+          <div class="panel-card">
+            <h2 style="font-size: 15px; font-weight: 900; color: #38BDF8; margin-bottom: 6px;">Bakiye Yönetimi</h2>
+            <div class="form-grid">
+              <div>
+                <label class="field-lbl" for="customAddInput">Bakiye Ekle (TL)</label>
+                <div style="display: flex; gap: 6px;">
+                  <input type="number" id="customAddInput" class="stake-input" value="10000" min="100" step="100" />
+                  <button type="button" class="btn-lime-sm" onclick="addCustomBalance()">Ekle</button>
+                </div>
+              </div>
+              <div style="display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="btn-ghost" onclick="resetBalanceTo100k()">100.000 TL Yap</button>
+                <button type="button" class="btn-ghost" onclick="resetAllDemoData()">Verileri Sıfırla</button>
+              </div>
+            </div>
+
+            <div style="margin-top: 14px;">
+              <div class="odds-section-title">Bakiye Hareketleri</div>
+              <div id="transactionsList"></div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h2 style="font-size: 15px; font-weight: 900; color: #38BDF8; margin-bottom: 6px;">The Odds API</h2>
+            <div class="form-grid">
+              <div>
+                <label class="field-lbl" for="apiKeyInput">API Key</label>
+                <input type="text" id="apiKeyInput" class="stake-input" placeholder="API anahtarı..." />
+              </div>
+              <div style="display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="btn-lime-sm" onclick="saveApiKey()">Kaydet & Çek</button>
+                <button type="button" class="btn-blue-sm" onclick="discoverAllApiLeagues()">Ligleri Yükle</button>
+                <button type="button" class="btn-ghost" onclick="clearApiKey()">Temizle</button>
+              </div>
+            </div>
+
+            <div class="api-leagues-box">
+              <div class="api-leagues-toolbar">
+                <div class="api-selected-count" id="apiSelectedLeagueCount">0 lig seçili</div>
+                <div class="api-leagues-actions">
+                  <button type="button" class="btn-ghost" onclick="selectPopularApiLeagues()">Popüler</button>
+                  <button type="button" class="btn-ghost" onclick="selectNationalTeamApiLeagues()">Milli Takımlar</button>
+                  <button type="button" class="btn-ghost" onclick="selectAllApiLeagues()">Tümü</button>
+                  <button type="button" class="btn-ghost" onclick="clearAllApiLeagues()">Temizle</button>
+                </div>
+              </div>
+
+              <div style="margin-bottom: 8px;">
+                <input
+                  type="text"
+                  id="apiLeagueSearchInput"
+                  class="search-input"
+                  style="width: 100%;"
+                  placeholder="Lig veya anahtar ara..."
+                  oninput="renderApiLeagueSelector()"
+                />
+              </div>
+
+              <div class="api-leagues-grid" id="apiLeaguesGrid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Altta Sabit Kupon Çekmecesi (Tıklanınca Açılır) -->
+    <aside class="slip-panel" id="slipPanel" aria-label="Bahis kuponu">
+      <div class="slip-drawer-toggle" onclick="toggleSlipDrawer()">
+        <div class="slip-title">
+          Kuponum <span class="slip-count" id="slipCount">0</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button type="button" class="btn-ghost slip-clear-btn" style="padding: 4px 8px; min-height: 24px; font-size: 10px;" onclick="event.stopPropagation(); clearSlip()">Temizle</button>
+          <span class="slip-chevron" id="slipChevron">▲</span>
+        </div>
+      </div>
+
+      <div class="slip-drawer-content">
+        <div id="slipBody"></div>
+
+        <div class="meta-inputs">
+          <div>
+            <label class="field-lbl" for="couponNameInput">Kupon Adı (Zorunlu)</label>
+            <input
+              type="text"
+              id="couponNameInput"
+              class="slip-field-input"
+              maxlength="60"
+              required
+              placeholder="Kupon adı girin (zorunlu)..."
+              oninput="showSlipAlert('', false)"
+            />
+          </div>
+        </div>
+
+        <div class="stake-group">
+          <div class="stake-label">
+            <span>Misli (TL)</span>
+            <span id="maxStakeHint" style="color: #FDE68A;">100.000,00 TL</span>
+          </div>
+          <input
+            type="number"
+            id="stakeInput"
+            class="stake-input"
+            min="10"
+            step="10"
+            value="250"
+            oninput="updateSlipSummary()"
+          />
+          <div class="quick-stakes">
+            <button type="button" class="q-stake-btn" onclick="setStake(100)">100</button>
+            <button type="button" class="q-stake-btn" onclick="setStake(200)">200</button>
+            <button type="button" class="q-stake-btn" onclick="setStake(500)">500</button>
+            <button type="button" class="q-stake-btn" onclick="setStake(1000)">1.000</button>
+          </div>
+        </div>
+
+        <div class="summary-box">
+          <div class="summary-row">
+            <span style="color: var(--text-secondary);">Seçim</span>
+            <strong id="summaryLegs" style="color: #7DD3FC;">0</strong>
+          </div>
+          <div class="summary-row">
+            <span style="color: var(--text-secondary);">Toplam Oran</span>
+            <strong id="summaryOdds" style="color: #38BDF8;">1.00</strong>
+          </div>
+          <div class="summary-row total">
+            <span style="color: #FDE68A;">Olası Kazanç</span>
+            <span class="payout-val" id="summaryPayout">0,00 TL</span>
+          </div>
+        </div>
+
+        <button type="button" class="place-btn" id="placeCouponBtn" onclick="placeCoupon()" disabled>
+          Kuponu Oyna
+        </button>
+
+        <div class="alert-msg" id="slipAlert"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Mobil Hızlı Kupon Barı -->
+  <div class="mobile-slip-bar" id="mobileSlipBar" aria-label="Mobil kupon özeti">
+    <div class="mobile-slip-info">
+      <div class="mobile-slip-title">
+        <span>Kuponum</span>
+        <span class="slip-count" id="mobileSlipCount">0</span>
+      </div>
+      <div class="mobile-slip-sub" id="mobileSlipMeta">1.00x • 0,00 TL</div>
+    </div>
+    <button type="button" class="mobile-slip-btn" onclick="scrollToSlip()">Kupona Git</button>
+  </div>
+
+  <script>
+    const INITIAL_BALANCE = 100000;
+    const STORAGE_KEY = "berlinbet_v3_state";
+    const AUTH_USER = "aslan";
+    const AUTH_PASS = "1147";
+    const AUTH_SESSION_KEY = "berlinbet_logged_in";
+    const AUTH_SAVED_KEY = "berlinbet_saved_login";
+
+    function checkAuth() {
+      const overlay = document.getElementById("loginOverlay");
+      if (!overlay) return;
+      if (localStorage.getItem(AUTH_SAVED_KEY) === "1" || sessionStorage.getItem(AUTH_SESSION_KEY) === "1") {
+        overlay.classList.add("hidden");
+      } else {
+        overlay.classList.remove("hidden");
+      }
+    }
+
+    function handleLogin(event) {
+      if (event) event.preventDefault();
+      const user = (document.getElementById("loginUsername")?.value || "").trim();
+      const pass = (document.getElementById("loginPassword")?.value || "").trim();
+      const errEl = document.getElementById("loginError");
+
+      if (user === AUTH_USER && pass === AUTH_PASS) {
+        sessionStorage.setItem(AUTH_SESSION_KEY, "1");
+        if (errEl) {
+          errEl.textContent = "";
+          errEl.classList.remove("show");
+        }
+        if (localStorage.getItem(AUTH_SAVED_KEY) === "1") {
+          document.getElementById("loginOverlay")?.classList.add("hidden");
+        } else {
+          const form = document.querySelector("#loginOverlay form.login-card");
+          const prompt = document.getElementById("savePassPrompt");
+          if (form) form.style.display = "none";
+          if (prompt) prompt.style.display = "flex";
+        }
+      } else {
+        if (errEl) {
+          errEl.textContent = "Kullanıcı adı veya şifre hatalı!";
+          errEl.classList.add("show");
+        }
+      }
+    }
+
+    function respondSavePassword(shouldSave) {
+      if (shouldSave) {
+        localStorage.setItem(AUTH_SAVED_KEY, "1");
+      }
+      document.getElementById("loginOverlay")?.classList.add("hidden");
+    }
+
+    const LEAGUES = [
+      "Tümü",
+      "Milli Takımlar",
+      "Bundesliga",
+      "Premier League",
+      "Süper Lig",
+      "La Liga",
+      "Serie A",
+      "Şampiyonlar Ligi"
+    ];
+
+    const POPULAR_API_LEAGUE_KEYS = [
+      "soccer_turkey_super_league",
+      "soccer_epl",
+      "soccer_spain_la_liga",
+      "soccer_italy_serie_a",
+      "soccer_germany_bundesliga",
+      "soccer_france_ligue_one",
+      "soccer_uefa_champs_league",
+      "soccer_uefa_europa_league"
+    ];
+
+    const NATIONAL_TEAM_API_LEAGUE_KEYS = [
+      "soccer_fifa_world_cup",
+      "soccer_uefa_european_championship",
+      "soccer_uefa_nations_league",
+      "soccer_conmebol_copa_america",
+      "soccer_fifa_world_cup_qualifiers_europe",
+      "soccer_fifa_world_cup_qualifiers_south_america",
+      "soccer_uefa_euro_qualification",
+      "soccer_africa_cup_of_nations",
+      "soccer_afc_asian_cup",
+      "soccer_concacaf_gold_cup",
+      "soccer_international_friendlies"
+    ];
+
+    const DEFAULT_API_LEAGUES = [
+      { key: "soccer_turkey_super_league", title: "Süper Lig", group: "Türkiye" },
+      { key: "soccer_turkey_tff_first_league", title: "TFF 1. Lig", group: "Türkiye" },
+      { key: "soccer_epl", title: "Premier League", group: "İngiltere" },
+      { key: "soccer_efl_champ", title: "Championship", group: "İngiltere" },
+      { key: "soccer_spain_la_liga", title: "La Liga", group: "İspanya" },
+      { key: "soccer_italy_serie_a", title: "Serie A", group: "İtalya" },
+      { key: "soccer_germany_bundesliga", title: "Bundesliga", group: "Almanya" },
+      { key: "soccer_france_ligue_one", title: "Ligue 1", group: "Fransa" },
+      { key: "soccer_uefa_champs_league", title: "Şampiyonlar Ligi", group: "UEFA" },
+      { key: "soccer_uefa_europa_league", title: "Avrupa Ligi", group: "UEFA" },
+      { key: "soccer_uefa_europa_conference_league", title: "Konferans Ligi", group: "UEFA" },
+      { key: "soccer_netherlands_eredivisie", title: "Eredivisie", group: "Hollanda" },
+      { key: "soccer_portugal_primeira_liga", title: "Primeira Liga", group: "Portekiz" },
+      { key: "soccer_fifa_world_cup", title: "FIFA Dünya Kupası", group: "Milli Takımlar" },
+      { key: "soccer_uefa_european_championship", title: "UEFA Avrupa Şampiyonası", group: "Milli Takımlar" },
+      { key: "soccer_uefa_nations_league", title: "UEFA Uluslar Ligi", group: "Milli Takımlar" },
+      { key: "soccer_conmebol_copa_america", title: "Copa América", group: "Milli Takımlar" },
+      { key: "soccer_fifa_world_cup_qualifiers_europe", title: "Dünya Kupası Elemeleri", group: "Milli Takımlar" },
+      { key: "soccer_uefa_euro_qualification", title: "EURO Elemeleri", group: "Milli Takımlar" },
+      { key: "soccer_international_friendlies", title: "Milli Hazırlık Maçları", group: "Milli Takımlar" }
+    ];
+
+    const MARKET_FILTERS = [
+      { id: "ALL", label: "Tümü" },
+      { id: "1X2", label: "1X2" },
+      { id: "DC", label: "Çifte Şans" },
+      { id: "OU", label: "Alt/Üst" },
+      { id: "TG", label: "Takım Gol" },
+      { id: "BTTS", label: "KG Var/Yok" },
+      { id: "HT", label: "İY & İY/MS" },
+      { id: "HC", label: "Handikap" },
+      { id: "CC", label: "Korner/Kart" }
+    ];
+
+    const COUPON_STATUS_FILTERS = [
+      { id: "ALL", label: "Tümü" },
+      { id: "pending", label: "Bekliyor" },
+      { id: "won", label: "Kazandı" },
+      { id: "lost", label: "Kaybetti" },
+      { id: "cancelled", label: "İptal" }
+    ];
+
+    function buildFixtureMarkets(base1, baseX, base2) {
+      const roundOdd = (v) => Math.max(1.06, Math.min(35.0, Number(v.toFixed(2))));
+      const dc1X = roundOdd((1 / (1 / base1 + 1 / baseX)) * 0.92);
+      const dc12 = roundOdd((1 / (1 / base1 + 1 / base2)) * 0.92);
+      const dcX2 = roundOdd((1 / (1 / baseX + 1 / base2)) * 0.92);
+      const fav = Math.min(base1, base2);
+      const ou25Over = roundOdd(fav < 1.65 ? 1.58 : fav < 2.1 ? 1.82 : 2.08);
+      const ou25Under = roundOdd(1 / (1 - 1 / (ou25Over * 1.07)));
+
+      return {
+        ms: [
+          { key: "MS 1", label: "MS 1", odd: roundOdd(base1) },
+          { key: "MS X", label: "MS X", odd: roundOdd(baseX) },
+          { key: "MS 2", label: "MS 2", odd: roundOdd(base2) }
+        ],
+        dc: [
+          { key: "ÇŞ 1X", label: "1X", odd: dc1X },
+          { key: "ÇŞ 12", label: "12", odd: dc12 },
+          { key: "ÇŞ X2", label: "X2", odd: dcX2 }
+        ],
+        ou: [
+          { key: "0.5 Üst", label: "0.5 Üst", odd: roundOdd(ou25Over * 0.44) },
+          { key: "0.5 Alt", label: "0.5 Alt", odd: roundOdd(ou25Under * 4.2) },
+          { key: "1.5 Üst", label: "1.5 Üst", odd: roundOdd(ou25Over * 0.72) },
+          { key: "1.5 Alt", label: "1.5 Alt", odd: roundOdd(ou25Under * 1.65) },
+          { key: "2.5 Üst", label: "2.5 Üst", odd: ou25Over },
+          { key: "2.5 Alt", label: "2.5 Alt", odd: ou25Under },
+          { key: "3.5 Üst", label: "3.5 Üst", odd: roundOdd(ou25Over * 1.52) },
+          { key: "3.5 Alt", label: "3.5 Alt", odd: roundOdd(ou25Under * 0.68) },
+          { key: "4.5 Üst", label: "4.5 Üst", odd: roundOdd(ou25Over * 2.45) },
+          { key: "4.5 Alt", label: "4.5 Alt", odd: roundOdd(ou25Under * 0.42) }
+        ],
+        tg: [
+          { key: "Ev 0.5 Üst", label: "Ev 0.5+", odd: roundOdd(base1 * 0.78) },
+          { key: "Ev 1.5 Üst", label: "Ev 1.5+", odd: roundOdd(base1 * 1.24) },
+          { key: "Ev 1.5 Alt", label: "Ev 1.5-", odd: roundOdd(base1 * 1.18) },
+          { key: "Dep 0.5 Üst", label: "Dep 0.5+", odd: roundOdd(base2 * 0.68) },
+          { key: "Dep 1.5 Üst", label: "Dep 1.5+", odd: roundOdd(base2 * 1.16) },
+          { key: "Dep 1.5 Alt", label: "Dep 1.5-", odd: roundOdd(base2 * 1.12) }
+        ],
+        btts: [
+          { key: "KG Var", label: "KG Var", odd: roundOdd(fav < 1.5 ? 1.86 : 1.72) },
+          { key: "KG Yok", label: "KG Yok", odd: roundOdd(fav < 1.5 ? 1.88 : 2.04) },
+          { key: "KG Var & 2.5 Üst", label: "KG & 2.5+", odd: roundOdd((fav < 1.5 ? 1.86 : 1.72) * 1.24) }
+        ],
+        combo: [
+          { key: "MS 1 & KG Var", label: "1 & KG Var", odd: roundOdd(base1 * 1.68) },
+          { key: "MS X & KG Var", label: "X & KG Var", odd: roundOdd(baseX * 1.38) },
+          { key: "MS 2 & KG Var", label: "2 & KG Var", odd: roundOdd(base2 * 1.68) },
+          { key: "MS 1 & 2.5 Üst", label: "1 & 2.5+", odd: roundOdd(base1 * 1.48) },
+          { key: "MS X & 2.5 Alt", label: "X & 2.5-", odd: roundOdd(baseX * 1.22) },
+          { key: "MS 2 & 2.5 Üst", label: "2 & 2.5+", odd: roundOdd(base2 * 1.48) }
+        ],
+        ht: [
+          { key: "İY 1", label: "İY 1", odd: roundOdd(base1 * 1.48) },
+          { key: "İY X", label: "İY X", odd: roundOdd(baseX * 0.74) },
+          { key: "İY 2", label: "İY 2", odd: roundOdd(base2 * 1.48) },
+          { key: "İY/MS 1/1", label: "1/1", odd: roundOdd(base1 * 1.65) },
+          { key: "İY/MS X/1", label: "X/1", odd: roundOdd(base1 * 3.8) },
+          { key: "İY/MS X/X", label: "X/X", odd: roundOdd(baseX * 1.45) },
+          { key: "İY/MS X/2", label: "X/2", odd: roundOdd(base2 * 3.8) },
+          { key: "İY/MS 2/2", label: "2/2", odd: roundOdd(base2 * 1.65) }
+        ],
+        htOu: [
+          { key: "İY 0.5 Üst", label: "İY 0.5+", odd: roundOdd(ou25Over * 0.82) },
+          { key: "İY 0.5 Alt", label: "İY 0.5-", odd: roundOdd(ou25Under * 1.95) },
+          { key: "İY 1.5 Üst", label: "İY 1.5+", odd: roundOdd(ou25Over * 1.65) },
+          { key: "İY 1.5 Alt", label: "İY 1.5-", odd: roundOdd(ou25Under * 0.78) }
+        ],
+        firstGoal: [
+          { key: "İlk Gol 1", label: "İlk Gol 1", odd: roundOdd(base1 * 1.16) },
+          { key: "İlk Gol Yok", label: "Gol Olmaz", odd: roundOdd(baseX * 2.45) },
+          { key: "İlk Gol 2", label: "İlk Gol 2", odd: roundOdd(base2 * 1.16) }
+        ],
+        parity: [
+          { key: "Toplam Gol Tek", label: "Tek", odd: 1.90 },
+          { key: "Toplam Gol Çift", label: "Çift", odd: 1.90 },
+          { key: "İY Gol Tek", label: "İY Tek", odd: 2.05 },
+          { key: "İY Gol Çift", label: "İY Çift", odd: 1.76 }
+        ],
+        hc: [
+          { key: "H (-2) 1", label: "H(-2) 1", odd: roundOdd(base1 * 2.55) },
+          { key: "H (-1) 1", label: "H(-1) 1", odd: roundOdd(base1 * 1.72) },
+          { key: "H (+1) 2", label: "H(+1) 2", odd: roundOdd(base2 * 1.38) },
+          { key: "H (+2) 2", label: "H(+2) 2", odd: roundOdd(base2 * 1.15) },
+          { key: "DNB 1", label: "DNB 1", odd: roundOdd(base1 * 1.24) },
+          { key: "DNB 2", label: "DNB 2", odd: roundOdd(base2 * 1.24) }
+        ],
+        cc: [
+          { key: "Korner 8.5 Üst", label: "Korner 8.5+", odd: 1.56 },
+          { key: "Korner 9.5 Üst", label: "Korner 9.5+", odd: 1.85 },
+          { key: "Korner 9.5 Alt", label: "Korner 9.5-", odd: 1.90 },
+          { key: "Korner 10.5 Üst", label: "Korner 10.5+", odd: 2.35 },
+          { key: "Korner 1", label: "Korner 1", odd: roundOdd(base1 * 0.96) },
+          { key: "Korner X", label: "Korner X", odd: 6.50 },
+          { key: "Korner 2", label: "Korner 2", odd: roundOdd(base2 * 0.96) },
+          { key: "Kart 3.5 Üst", label: "Kart 3.5+", odd: 1.74 },
+          { key: "Kart 4.5 Üst", label: "Kart 4.5+", odd: 2.25 },
+          { key: "Kırmızı Kart Var", label: "Kırmızı Var", odd: 3.45 }
+        ],
+        tgRange: [
+          { key: "TG 0-1", label: "0-1 Gol", odd: roundOdd(ou25Under * 1.95) },
+          { key: "TG 2-3", label: "2-3 Gol", odd: 1.95 },
+          { key: "TG 4-5", label: "4-5 Gol", odd: roundOdd(ou25Over * 1.88) },
+          { key: "TG 6+", label: "6+ Gol", odd: roundOdd(ou25Over * 5.20) }
+        ],
+        correctScore: [
+          { key: "Skor 1-0", label: "1-0", odd: roundOdd(base1 * 3.85) },
+          { key: "Skor 2-0", label: "2-0", odd: roundOdd(base1 * 4.90) },
+          { key: "Skor 2-1", label: "2-1", odd: roundOdd(base1 * 4.65) },
+          { key: "Skor 0-0", label: "0-0", odd: roundOdd(baseX * 3.10) },
+          { key: "Skor 1-1", label: "1-1", odd: roundOdd(baseX * 1.95) },
+          { key: "Skor 2-2", label: "2-2", odd: roundOdd(baseX * 3.65) },
+          { key: "Skor 0-1", label: "0-1", odd: roundOdd(base2 * 4.10) },
+          { key: "Skor 0-2", label: "0-2", odd: roundOdd(base2 * 5.40) },
+          { key: "Skor 1-2", label: "1-2", odd: roundOdd(base2 * 4.85) }
+        ],
+        h2: [
+          { key: "2.Yarı 1", label: "2Y 1", odd: roundOdd(base1 * 1.38) },
+          { key: "2.Yarı X", label: "2Y X", odd: roundOdd(baseX * 0.80) },
+          { key: "2.Yarı 2", label: "2Y 2", odd: roundOdd(base2 * 1.38) },
+          { key: "2.Yarı 0.5 Üst", label: "2Y 0.5+", odd: 1.24 },
+          { key: "2.Yarı 1.5 Üst", label: "2Y 1.5+", odd: 1.92 },
+          { key: "2.Yarı 1.5 Alt", label: "2Y 1.5-", odd: 1.82 }
+        ],
+        specials: [
+          { key: "Ev Gol Yemez", label: "Ev Yemez", odd: roundOdd(base1 * 1.62) },
+          { key: "Dep Gol Yemez", label: "Dep Yemez", odd: roundOdd(base2 * 1.72) },
+          { key: "Ev 2 Yarı Kazanır", label: "Ev 2Y Kazan", odd: roundOdd(base1 * 2.45) },
+          { key: "Dep 2 Yarı Kazanır", label: "Dep 2Y Kazan", odd: roundOdd(base2 * 2.65) },
+          { key: "İY KG Var", label: "İY KG Var", odd: 3.95 },
+          { key: "2Y KG Var", label: "2Y KG Var", odd: 2.95 }
+        ]
+      };
+    }
+
+    const INITIAL_FIXTURES = [
+      { id: "m-1", league: "Bundesliga", home: "Bayern Münih", away: "RB Leipzig", isLive: true, minute: 63, homeScore: 2, awayScore: 1, kickoff: "Canlı 63'", markets: buildFixtureMarkets(1.52, 4.35, 5.40) },
+      { id: "m-2", league: "Bundesliga", home: "Borussia Dortmund", away: "VfB Stuttgart", isLive: false, minute: 0, homeScore: 0, awayScore: 0, kickoff: "Bugün 20:30", markets: buildFixtureMarkets(1.92, 3.65, 3.60) },
+      { id: "m-3", league: "Premier League", home: "Arsenal", away: "Aston Villa", isLive: true, minute: 34, homeScore: 1, awayScore: 0, kickoff: "Canlı 34'", markets: buildFixtureMarkets(1.64, 3.90, 5.10) },
+      { id: "m-4", league: "Premier League", home: "Manchester City", away: "Newcastle United", isLive: false, minute: 0, homeScore: 0, awayScore: 0, kickoff: "Bugün 22:00", markets: buildFixtureMarkets(1.45, 4.60, 6.20) },
+      { id: "m-5", league: "Süper Lig", home: "Galatasaray", away: "Beşiktaş", isLive: false, minute: 0, homeScore: 0, awayScore: 0, kickoff: "Yarın 20:00", markets: buildFixtureMarkets(1.78, 3.70, 4.15) },
+      { id: "m-6", league: "Süper Lig", home: "Fenerbahçe", away: "Trabzonspor", isLive: false, minute: 0, homeScore: 0, awayScore: 0, kickoff: "Yarın 20:00", markets: buildFixtureMarkets(1.68, 3.85, 4.55) },
+      { id: "m-7", league: "La Liga", home: "Real Madrid", away: "Atlético Madrid", isLive: true, minute: 78, homeScore: 1, awayScore: 1, kickoff: "Canlı 78'", markets: buildFixtureMarkets(1.86, 3.55, 4.05) },
+      { id: "m-8", league: "Serie A", home: "Inter", away: "AC Milan", isLive: false, minute: 0, homeScore: 0, awayScore: 0, kickoff: "Pazar 22:45", markets: buildFixtureMarkets(1.95, 3.45, 3.75) },
+      { id: "m-9", league: "Şampiyonlar Ligi", home: "Bayer Leverkusen", away: "Liverpool", isLive: false, minute: 0, homeScore: 0, awayScore: 0, kickoff: "Çarşamba 23:00", markets: buildFixtureMarkets(2.55, 3.50, 2.60) },
+      { id: "m-nat-1", league: "Milli Takımlar", competition: "Uluslar Ligi", home: "Türkiye", away: "Almanya", isLive: true, minute: 54, homeScore: 1, awayScore: 1, kickoff: "Canlı 54'", markets: buildFixtureMarkets(3.15, 3.45, 2.18) },
+      { id: "m-nat-2", league: "Milli Takımlar", competition: "EURO", home: "Fransa", away: "İspanya", isLive: false, minute: 0, homeScore: 0, awayScore: 0, kickoff: "Yarın 22:00", markets: buildFixtureMarkets(2.45, 3.25, 2.85) },
+      { id: "m-nat-3", league: "Milli Takımlar", competition: "Elemeler", home: "Brezilya", away: "Arjantin", isLive: true, minute: 71, homeScore: 2, awayScore: 1, kickoff: "Canlı 71'", markets: buildFixtureMarkets(2.28, 3.30, 3.10) },
+      { id: "m-nat-4", league: "Milli Takımlar", competition: "Uluslar Ligi", home: "İngiltere", away: "Hollanda", isLive: false, minute: 0, homeScore: 0, awayScore: 0, kickoff: "Cumartesi 21:45", markets: buildFixtureMarkets(2.12, 3.40, 3.45) },
+      { id: "m-nat-5", league: "Milli Takımlar", competition: "Hazırlık", home: "İtalya", away: "Portekiz", isLive: false, minute: 0, homeScore: 0, awayScore: 0, kickoff: "Pazar 21:45", markets: buildFixtureMarkets(2.58, 3.20, 2.75) }
+    ];
+
+    function nowTime() {
+      return new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function todayDisplay() {
+      const d = new Date();
+      return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
+    }
+
+    function formatDateFromISO(isoStr) {
+      if (!isoStr || typeof isoStr !== "string") return todayDisplay();
+      const parts = isoStr.split("-");
+      return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : isoStr;
+    }
+
+    function formatTL(num) {
+      return Number(num || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL";
+    }
+
+    function formatOdd(num) {
+      return Number(num || 1).toFixed(2);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function defaultState() {
+      return {
+        balance: INITIAL_BALANCE,
+        slip: [],
+        coupons: [],
+        transactions: [
+          {
+            id: "tx-init",
+            type: "credit",
+            title: "Başlangıç Bakiyesi",
+            amount: INITIAL_BALANCE,
+            balanceAfter: INITIAL_BALANCE,
+            time: nowTime()
+          }
+        ],
+        apiKey: "",
+        selectedApiLeagues: [...POPULAR_API_LEAGUE_KEYS],
+        customApiLeagues: [],
+        expandedMatches: {},
+        zoom: 1
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultState(),
+          ...parsed,
+          balance: typeof parsed.balance === "number" ? parsed.balance : INITIAL_BALANCE,
+          slip: Array.isArray(parsed.slip) ? parsed.slip : [],
+          coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : defaultState().transactions,
+          selectedApiLeagues: Array.isArray(parsed.selectedApiLeagues) ? parsed.selectedApiLeagues : [...POPULAR_API_LEAGUE_KEYS],
+          customApiLeagues: Array.isArray(parsed.customApiLeagues) ? parsed.customApiLeagues : [],
+          zoom: typeof parsed.zoom === "number" ? Math.max(0.75, Math.min(1.3, parsed.zoom)) : 1
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    let state = loadState();
+    let fixtures = JSON.parse(JSON.stringify(INITIAL_FIXTURES));
+    let currentView = "bulletin";
+    let selectedLeague = "Tümü";
+    let selectedMarketFilter = "ALL";
+    let selectedCouponStatus = "ALL";
+    let expandedCouponIds = new Set();
+    let approvalBannerTimer = null;
+    let slipAlertTimer = null;
+
+    function showCouponApprovedBanner(couponName, code) {
+      const banner = document.getElementById("couponApprovedBanner");
+      if (!banner) return;
+      banner.textContent = `Kupon onaylandı — ${couponName} (${code})`;
+      banner.classList.add("show");
+      if (approvalBannerTimer) clearTimeout(approvalBannerTimer);
+      approvalBannerTimer = setTimeout(() => {
+        banner.classList.remove("show");
+      }, 2000);
+    }
+
+    function applyZoom() {
+      const z = Math.max(0.75, Math.min(1.3, Number(state.zoom || 1)));
+      state.zoom = Number(z.toFixed(2));
+      document.documentElement.style.setProperty("--ui-zoom", String(state.zoom));
+      const lbl = document.getElementById("zoomLabel");
+      if (lbl) lbl.textContent = `${Math.round(state.zoom * 100)}%`;
+      saveState();
+    }
+
+    function toggleSlipDrawer(forceState) {
+      const el = document.getElementById("slipPanel");
+      if (!el) return;
+      if (typeof forceState === "boolean") {
+        el.classList.toggle("open", forceState);
+      } else {
+        el.classList.toggle("open");
+      }
+    }
+
+    function scrollToSlip() {
+      toggleSlipDrawer(true);
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.view === view);
+      });
+
+      const isMatchTab = view === "bulletin" || view === "live";
+      document.getElementById("matchesView").style.display = isMatchTab ? "block" : "none";
+      document.getElementById("couponsView").style.display = view === "coupons" ? "block" : "none";
+      document.getElementById("walletView").style.display = view === "wallet" ? "block" : "none";
+
+      const slipPanel = document.getElementById("slipPanel");
+      const shellEl = document.querySelector(".shell");
+      if (slipPanel) {
+        slipPanel.style.display = isMatchTab ? "flex" : "none";
+        if (!isMatchTab) slipPanel.classList.remove("open");
+      }
+      if (shellEl) shellEl.classList.toggle("single-col", !isMatchTab);
+
+      if (isMatchTab) {
+        renderMatches();
+      }
+      if (view === "coupons") {
+        renderCouponStatusStrip();
+        renderCouponsView();
+      }
+      if (view === "wallet") {
+        renderWalletView();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateBadges() {
+      const liveCount = fixtures.filter((f) => f.isLive).length;
+      const preCount = fixtures.filter((f) => !f.isLive).length;
+      const pendingCoupons = state.coupons.filter((c) => c.status === "pending").length;
+
+      const preEl = document.getElementById("preCountBadge");
+      const liveEl = document.getElementById("liveCountBadge");
+      const coupEl = document.getElementById("couponCountBadge");
+      const balEl = document.getElementById("headerBalance");
+      const maxHint = document.getElementById("maxStakeHint");
+
+      if (preEl) preEl.textContent = String(preCount);
+      if (liveEl) liveEl.textContent = String(liveCount);
+      if (coupEl) coupEl.textContent = String(pendingCoupons || state.coupons.length);
+      if (balEl) balEl.textContent = formatTL(state.balance);
+      if (maxHint) maxHint.textContent = formatTL(state.balance);
+    }
+
+    function renderLeagueFilterStrip() {
+      const strip = document.getElementById("leagueFilterStrip");
+      if (!strip) return;
+      strip.innerHTML = LEAGUES.map((lg) => {
+        const active = selectedLeague === lg ? "active" : "";
+        return `<button type="button" class="pill ${active}" onclick="selectLeague('${escapeHtml(lg)}')">${escapeHtml(lg)}</button>`;
+      }).join("");
+    }
+
+    function selectLeague(lg) {
+      selectedLeague = lg;
+      renderLeagueFilterStrip();
+      renderMatches();
+    }
+
+    function toggleMatchExpand(matchId) {
+      state.expandedMatches[matchId] = !state.expandedMatches[matchId];
+      saveState();
+      renderMatches();
+    }
+
+    function isPickSelected(matchId, pickKey) {
+      return state.slip.some((s) => s.matchId === matchId && s.pickKey === pickKey);
+    }
+
+    function getMarketGroup(pickKey) {
+      if (pickKey.startsWith("MS ")) return "MS";
+      if (pickKey.startsWith("ÇŞ ")) return "DC";
+      if (pickKey.includes("Üst") || pickKey.includes("Alt")) {
+        if (pickKey.startsWith("Ev ") || pickKey.startsWith("Dep ")) return "TG_" + pickKey.slice(0, 3);
+        if (pickKey.startsWith("Korner ")) return "CORNER";
+        if (pickKey.startsWith("Kart ")) return "CARD";
+        if (pickKey.startsWith("MS ")) return "COMBO_OU";
+        return "OU";
+      }
+      if (pickKey.startsWith("KG ")) return "BTTS";
+      if (pickKey.startsWith("İY/MS ")) return "HTFT";
+      if (pickKey.startsWith("İY 0.5") || pickKey.startsWith("İY 1.5")) return "HT_OU";
+      if (pickKey.startsWith("İY ")) return "HT";
+      if (pickKey.startsWith("İlk Gol ")) return "FIRST_GOAL";
+      if (pickKey.includes("Tek") || pickKey.includes("Çift")) return pickKey.startsWith("İY ") ? "HT_PARITY" : "PARITY";
+      if (pickKey.startsWith("H ")) return "HC";
+      if (pickKey.startsWith("DNB ")) return "DNB";
+      if (pickKey.includes(" & ")) return "COMBO";
+      return pickKey;
+    }
+
+    function getPickComponents(pickKey) {
+      // Birleşik bahislerin içerdiği temel market gruplarını döndürür
+      const parts = pickKey.split("&").map((p) => p.trim());
+      const groups = new Set();
+      parts.forEach((p) => {
+        if (p.startsWith("MS ")) groups.add("MS");
+        else if (p.startsWith("KG ")) groups.add("BTTS");
+        else if (p.includes("Üst") || p.includes("Alt")) {
+          if (p.startsWith("Ev ")) groups.add("TG_Ev ");
+          else if (p.startsWith("Dep ")) groups.add("TG_Dep");
+          else if (p.startsWith("Korner ")) groups.add("CORNER");
+          else if (p.startsWith("Kart ")) groups.add("CARD");
+          else if (p.startsWith("İY ")) groups.add("HT_OU");
+          else groups.add("OU");
+        } else {
+          groups.add(getMarketGroup(p));
+        }
+      });
+      return groups;
+    }
+
+    function togglePick(matchId, pickKey, pickLabel, odd) {
+      const match = fixtures.find((f) => f.id === matchId);
+      if (!match) return;
+
+      const exactIdx = state.slip.findIndex((s) => s.matchId === matchId && s.pickKey === pickKey);
+      if (exactIdx !== -1) {
+        // Aynı seçime tekrar basılırsa kaldır
+        state.slip.splice(exactIdx, 1);
+      } else {
+        const newComps = getPickComponents(pickKey);
+        // Aynı maçta aynı market grubunu veya içerdiği bileşeni (örn. "2.5 Üst" ile "MS 1 & 2.5 Üst") barındıran seçim varsa engelle
+        const conflictIdx = state.slip.findIndex((s) => {
+          if (s.matchId !== matchId) return false;
+          const existingComps = getPickComponents(s.pickKey);
+          for (const g of newComps) {
+            if (existingComps.has(g)) return true;
+          }
+          return false;
+        });
+
+        const leg = {
+          matchId: match.id,
+          league: match.league,
+          home: match.home,
+          away: match.away,
+          pickKey,
+          pickLabel,
+          odd: Number(odd)
+        };
+
+        if (conflictIdx !== -1) {
+          // Birleşik veya aynı marketteki eski seçimi yenisiyle değiştir
+          state.slip[conflictIdx] = leg;
+        } else {
+          const uniqueMatches = new Set(state.slip.map((s) => s.matchId));
+          if (!uniqueMatches.has(matchId) && uniqueMatches.size >= 8) {
+            toggleSlipDrawer(true);
+            showSlipAlert("Bir kupona en fazla 8 maç eklenebilir!");
+            return;
+          }
+          state.slip.push(leg);
+        }
+      }
+
+      saveState();
+      renderMatches();
+      renderSlip();
+    }
+
+    function renderOddsGrid(match, items, title) {
+      if (!Array.isArray(items) || !items.length) return "";
+      const buttons = items.map((item) => {
+        const sel = isPickSelected(match.id, item.key) ? "selected" : "";
+        return `
+          <button type="button" class="odds-btn ${sel}" onclick="togglePick('${escapeHtml(match.id)}', '${escapeHtml(item.key)}', '${escapeHtml(item.label)}', ${Number(item.odd)})">
+            <span class="odds-lbl">${escapeHtml(item.label)}</span>
+            <span class="odds-val">${formatOdd(item.odd)}</span>
+          </button>
+        `;
+      }).join("");
+
+      return `
+        <div>
+          ${title ? `<div class="odds-section-title">${escapeHtml(title)}</div>` : ""}
+          <div class="odds-grid">${buttons}</div>
+        </div>
+      `;
+    }
+
+    function renderMatches() {
+      const list = document.getElementById("matchesList");
+      if (!list) return;
+
+      const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+      const filtered = fixtures.filter((f) => {
+        if (currentView === "live" && !f.isLive) return false;
+        if (currentView === "bulletin" && f.isLive) return false;
+        if (selectedLeague !== "Tümü" && f.league !== selectedLeague) return false;
+        if (q) {
+          const hay = `${f.home} ${f.away} ${f.league} ${f.competition || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="slip-empty">Filtreye uygun maç bulunamadı.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map((m) => {
+        const expanded = !!state.expandedMatches[m.id];
+        const mk = m.markets || {};
+        const extraHtml = expanded ? `
+          <div class="extra-markets">
+            ${renderOddsGrid(m, mk.combo, "MS & KG / Alt-Üst Birleşik")}
+            ${renderOddsGrid(m, mk.dc, "Çifte Şans")}
+            ${renderOddsGrid(m, mk.ou, "Alt / Üst")}
+            ${renderOddsGrid(m, mk.tgRange, "Toplam Gol Aralığı")}
+            ${renderOddsGrid(m, mk.tg, "Takım Golleri")}
+            ${renderOddsGrid(m, mk.btts, "KG Var / Yok")}
+            ${renderOddsGrid(m, mk.firstGoal, "İlk Gol")}
+            ${renderOddsGrid(m, mk.ht, "İlk Yarı / İY-MS")}
+            ${renderOddsGrid(m, mk.htOu, "İY Alt / Üst")}
+            ${renderOddsGrid(m, mk.h2, "2. Yarı Sonucu & Alt/Üst")}
+            ${renderOddsGrid(m, mk.correctScore, "Maç Skoru")}
+            ${renderOddsGrid(m, mk.parity, "Tek / Çift Gol")}
+            ${renderOddsGrid(m, mk.hc, "Handikap")}
+            ${renderOddsGrid(m, mk.cc, "Korner & Kart")}
+            ${renderOddsGrid(m, mk.specials, "Özel Bahisler")}
+          </div>
+        ` : "";
+
+        return `
+          <article class="match-card ${m.isLive ? "live-card" : ""}">
+            <div class="match-top">
+              <span class="league-badge">${escapeHtml(m.league)}${m.competition ? " · " + escapeHtml(m.competition) : ""}${m.isLive ? " · CANLI" : ""}</span>
+              <span class="time-badge ${m.isLive ? "is-live" : ""}">
+                ${m.isLive ? `<span class="score-pill">${m.homeScore} - ${m.awayScore}</span>` : ""}
+                ${escapeHtml(m.kickoff)}
+              </span>
+            </div>
+            <div class="teams-row">
+              <div class="teams-names">
+                <span class="team-name">${escapeHtml(m.home)}</span>
+                <span class="team-name">${escapeHtml(m.away)}</span>
+              </div>
+              <button type="button" class="expand-btn" onclick="toggleMatchExpand('${escapeHtml(m.id)}')">
+                ${expanded ? "Kapat" : "+ Bahis"}
+              </button>
+            </div>
+            ${renderOddsGrid(m, mk.ms, "")}
+            ${extraHtml}
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderSlip() {
+      const slipBody = document.getElementById("slipBody");
+      const countEl = document.getElementById("slipCount");
+      const mobCountEl = document.getElementById("mobileSlipCount");
+
+      if (countEl) countEl.textContent = String(state.slip.length);
+      if (mobCountEl) mobCountEl.textContent = String(state.slip.length);
+
+      if (!slipBody) return;
+      if (!state.slip.length) {
+        slipBody.innerHTML = `<div class="slip-empty">Kuponunda henüz maç yok. Oranlara dokunarak ekleyebilirsin.</div>`;
+      } else {
+        slipBody.innerHTML = `<div class="slip-items">${state.slip.map((leg, idx) => `
+          <div class="slip-item">
+            <div>
+              <div class="slip-item-match">${escapeHtml(leg.home)} - ${escapeHtml(leg.away)}</div>
+              <div class="slip-item-pick">${escapeHtml(leg.pickKey)}</div>
+            </div>
+            <div class="slip-item-right">
+              <span class="slip-item-odd">${formatOdd(leg.odd)}</span>
+              <button type="button" class="remove-btn" onclick="removeLeg(${idx})" title="Kaldır">✕</button>
+            </div>
+          </div>
+        `).join("")}</div>`;
+      }
+      updateSlipSummary();
+    }
+
+    function removeLeg(index) {
+      state.slip.splice(index, 1);
+      saveState();
+      renderMatches();
+      renderSlip();
+    }
+
+    function clearSlip() {
+      state.slip = [];
+      saveState();
+      renderMatches();
+      renderSlip();
+      showSlipAlert("", false);
+    }
+
+    function setStake(val) {
+      const inp = document.getElementById("stakeInput");
+      if (inp) inp.value = String(val);
+      updateSlipSummary();
+    }
+
+    function getTotalOdds() {
+      if (!state.slip.length) return 1;
+      return state.slip.reduce((acc, l) => acc * Number(l.odd || 1), 1);
+    }
+
+    function updateSlipSummary() {
+      const stake = Math.max(0, Number(document.getElementById("stakeInput")?.value || 0));
+      const totalOdds = getTotalOdds();
+      const payout = state.slip.length ? stake * totalOdds : 0;
+
+      const legsEl = document.getElementById("summaryLegs");
+      const oddsEl = document.getElementById("summaryOdds");
+      const payEl = document.getElementById("summaryPayout");
+      const btn = document.getElementById("placeCouponBtn");
+      const mobMeta = document.getElementById("mobileSlipMeta");
+
+      if (legsEl) legsEl.textContent = String(state.slip.length);
+      if (oddsEl) oddsEl.textContent = formatOdd(totalOdds);
+      if (payEl) payEl.textContent = formatTL(payout);
+      if (mobMeta) mobMeta.textContent = `${formatOdd(totalOdds)}x • ${formatTL(payout)}`;
+      if (btn) btn.disabled = state.slip.length === 0 || totalOdds > 50 || stake < 10 || stake > state.balance;
+      if (totalOdds > 50) {
+        showSlipAlert("Toplam oran 50.00x üzerinde olamaz! Lütfen bazı seçimleri çıkarın.");
+      } else {
+        const alertEl = document.getElementById("slipAlert");
+        if (alertEl && alertEl.textContent.includes("50.00x")) {
+          showSlipAlert("", false);
+        }
+      }
+    }
+
+    function showSlipAlert(msg, isOk = false) {
+      const el = document.getElementById("slipAlert");
+      if (!el) return;
+      if (slipAlertTimer) {
+        clearTimeout(slipAlertTimer);
+        slipAlertTimer = null;
+      }
+      if (!msg) {
+        el.textContent = "";
+        el.className = "alert-msg";
+        return;
+      }
+      el.textContent = msg;
+      el.className = `alert-msg show ${isOk ? "ok" : ""}`;
+      if (isOk) {
+        slipAlertTimer = setTimeout(() => {
+          el.textContent = "";
+          el.className = "alert-msg";
+          slipAlertTimer = null;
+        }, 2000);
+      }
+    }
+
+    function placeCoupon() {
+      const stake = Number(document.getElementById("stakeInput")?.value || 0);
+      const nameInp = document.getElementById("couponNameInput");
+      const customName = (nameInp?.value || "").trim();
+
+      if (!state.slip.length) {
+        showSlipAlert("Önce kupona en az bir maç ekle.");
+        return;
+      }
+      if (!customName) {
+        if (nameInp) {
+          nameInp.style.borderColor = "var(--loss)";
+          nameInp.focus();
+        }
+        showSlipAlert("Kupon adı girmek zorunludur! Kupon onaylanmadı.");
+        return;
+      }
+      if (nameInp) nameInp.style.borderColor = "";
+
+      if (stake < 10) {
+        showSlipAlert("Minimum misli 10 TL olmalıdır.");
+        return;
+      }
+      if (stake > state.balance) {
+        showSlipAlert("Yetersiz bakiye.");
+        return;
+      }
+
+      const totalOdds = Number(getTotalOdds().toFixed(2));
+      if (totalOdds > 50) {
+        showSlipAlert("Toplam oran 50.00x üzerinde olamaz! Kupon onaylanmadı.");
+        return;
+      }
+      const potentialPayout = Number((stake * totalOdds).toFixed(2));
+      const code = "BB-" + Math.floor(100000 + Math.random() * 900000);
+
+      state.balance = Number((state.balance - stake).toFixed(2));
+      const coupon = {
+        id: "cp-" + Date.now(),
+        code,
+        name: customName,
+        dateISO: todayISO(),
+        time: nowTime(),
+        legs: state.slip.map((l) => ({ ...l })),
+        totalOdds,
+        stake,
+        potentialPayout,
+        status: "pending"
+      };
+
+      state.coupons.unshift(coupon);
+      state.transactions.unshift({
+        id: "tx-" + Date.now(),
+        type: "debit",
+        title: `Kupon: ${coupon.name} (${code})`,
+        amount: -stake,
+        balanceAfter: state.balance,
+        time: nowTime()
+      });
+
+      state.slip = [];
+      if (nameInp) nameInp.value = "";
+      saveState();
+      updateBadges();
+      renderMatches();
+      renderSlip();
+      showSlipAlert(`Kupon onaylandı — ${coupon.name} (${code})`, true);
+      showCouponApprovedBanner(coupon.name, code);
+    }
+
+    function evaluateLegLiveStatus(leg) {
+      const match = fixtures.find((f) => f.id === leg.matchId);
+      if (!match) return { cls: "waiting", label: "Bekliyor", scoreText: "" };
+      if (!match.isLive && match.homeScore === 0 && match.awayScore === 0 && !match.kickoff.includes("Canlı")) {
+        return { cls: "waiting", label: "Başlamadı", scoreText: "" };
+      }
+
+      const hs = match.homeScore;
+      const as = match.awayScore;
+      const total = hs + as;
+      const k = leg.pickKey;
+      let coming = false;
+
+      if (k === "MS 1") coming = hs > as;
+      else if (k === "MS X") coming = hs === as;
+      else if (k === "MS 2") coming = as > hs;
+      else if (k === "ÇŞ 1X") coming = hs >= as;
+      else if (k === "ÇŞ 12") coming = hs !== as;
+      else if (k === "ÇŞ X2") coming = as >= hs;
+      else if (k === "KG Var") coming = hs > 0 && as > 0;
+      else if (k === "KG Yok") coming = hs === 0 || as === 0;
+      else if (k.includes("Üst")) {
+        const lim = parseFloat(k) || 2.5;
+        coming = total > lim;
+      } else if (k.includes("Alt")) {
+        const lim = parseFloat(k) || 2.5;
+        coming = total < lim;
+      } else {
+        coming = hs >= as;
+      }
+
+      return {
+        cls: coming ? "coming" : "failing",
+        label: coming ? "Geliyor" : "Gelmiyor",
+        scoreText: `${hs}-${as}`
+      };
+    }
+
+    function renderCouponStatusStrip() {
+      const strip = document.getElementById("couponStatusStrip");
+      if (!strip) return;
+      strip.innerHTML = COUPON_STATUS_FILTERS.map((f) => {
+        const active = selectedCouponStatus === f.id ? "active" : "";
+        return `<button type="button" class="pill ${active}" onclick="selectCouponStatus('${f.id}')">${f.label}</button>`;
+      }).join("");
+    }
+
+    function selectCouponStatus(status) {
+      selectedCouponStatus = status;
+      renderCouponStatusStrip();
+      renderCouponsView();
+    }
+
+    function clearCouponSearch() {
+      const q = document.getElementById("couponSearchInput");
+      const d = document.getElementById("couponDateFilter");
+      if (q) q.value = "";
+      if (d) d.value = "";
+      selectedCouponStatus = "ALL";
+      renderCouponStatusStrip();
+      renderCouponsView();
+    }
+
+    function toggleCouponExpand(id) {
+      if (expandedCouponIds.has(id)) expandedCouponIds.delete(id);
+      else expandedCouponIds.add(id);
+      renderCouponsView();
+    }
+
+    function renderCouponsView() {
+      const list = document.getElementById("couponsHistoryList");
+      const analysisBox = document.getElementById("couponAnalysisBox");
+      if (!list) return;
+
+      const q = (document.getElementById("couponSearchInput")?.value || "").trim().toLowerCase();
+      const dateVal = document.getElementById("couponDateFilter")?.value || "";
+
+      const dateAndQueryItems = state.coupons.filter((c) => {
+        if (dateVal && (!c.dateISO || c.dateISO < dateVal)) return false;
+        if (q) {
+          const hay = `${c.name} ${c.code}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const items = dateAndQueryItems.filter((c) => {
+        if (selectedCouponStatus !== "ALL" && c.status !== selectedCouponStatus) return false;
+        return true;
+      });
+
+      if (analysisBox) {
+        const totalCount = dateAndQueryItems.length;
+        const wonItems = dateAndQueryItems.filter((c) => c.status === "won");
+        const lostItems = dateAndQueryItems.filter((c) => c.status === "lost");
+        const settledCount = wonItems.length + lostItems.length;
+        const winRate = settledCount > 0 ? ((wonItems.length / settledCount) * 100).toFixed(1) : "0.0";
+        const totalStake = dateAndQueryItems
+          .filter((c) => c.status !== "cancelled")
+          .reduce((acc, c) => acc + Number(c.stake || 0), 0);
+        const totalReturn = wonItems.reduce((acc, c) => acc + Number(c.potentialPayout || 0), 0);
+        const netProfit = totalReturn - totalStake;
+
+        analysisBox.innerHTML = `
+          <div class="analysis-card">
+            <span class="analysis-label">Kazanan / Kaybeden</span>
+            <span class="analysis-val"><span class="win">${wonItems.length}K</span> / <span class="loss">${lostItems.length}Y</span> <span style="font-size:10px;color:var(--text-secondary);">(${totalCount} kupon)</span></span>
+          </div>
+          <div class="analysis-card">
+            <span class="analysis-label">Başarı Oranı</span>
+            <span class="analysis-val accent">%${winRate}</span>
+          </div>
+          <div class="analysis-card">
+            <span class="analysis-label">Toplam Yatırılan</span>
+            <span class="analysis-val">${formatTL(totalStake)}</span>
+          </div>
+          <div class="analysis-card">
+            <span class="analysis-label">Net Kar / Zarar</span>
+            <span class="analysis-val ${netProfit >= 0 ? "win" : "loss"}">${netProfit >= 0 ? "+" : ""}${formatTL(netProfit)}</span>
+          </div>
+        `;
+      }
+
+      if (!items.length) {
+        list.innerHTML = `<div class="slip-empty">Gösterilecek kupon bulunamadı.</div>`;
+        return;
+      }
+
+      const statusLabels = {
+        pending: "Bekliyor",
+        won: "Kazandı",
+        lost: "Kaybetti",
+        cancelled: "İptal"
+      };
+
+      list.innerHTML = items.map((c) => {
+        const isOpen = expandedCouponIds.has(c.id);
+        const legsHtml = c.legs.map((leg) => {
+          const st = c.status === "pending"
+            ? evaluateLegLiveStatus(leg)
+            : { cls: c.status === "won" ? "coming" : "failing", label: c.status === "won" ? "Geldi" : "Gelmedi", scoreText: "" };
+
+          return `
+            <div class="leg-live-row">
+              <div class="leg-live-info">
+                <div class="leg-live-teams">${escapeHtml(leg.home)} - ${escapeHtml(leg.away)} ${st.scoreText ? `(${st.scoreText})` : ""}</div>
+                <div class="leg-live-pick">${escapeHtml(leg.pickKey)} @ ${formatOdd(leg.odd)}</div>
+              </div>
+              <span class="leg-status-pill ${st.cls}">${st.label}</span>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="coupon-item ${isOpen ? "open" : ""}">
+            <button type="button" class="coupon-summary-btn" onclick="toggleCouponExpand('${escapeHtml(c.id)}')">
+              <div class="coupon-summary-left">
+                <div class="coupon-name-badge">${escapeHtml(c.name)}</div>
+                <div class="coupon-meta-line">
+                  <span class="coupon-date-pill">${formatDateFromISO(c.dateISO)} ${escapeHtml(c.time)}</span>
+                  <span class="status-pill ${c.status}">${statusLabels[c.status] || c.status}</span>
+                </div>
+              </div>
+              <div class="coupon-summary-right">
+                <span class="coupon-odds-col">${formatOdd(c.totalOdds)}x</span>
+                <span class="coupon-stake-col">${formatTL(c.stake)}</span>
+                <span class="coupon-chevron">▼</span>
+              </div>
+            </button>
+            <div class="coupon-details-panel">
+              <div class="coupon-details-top">
+                <span>Kod: <strong>${escapeHtml(c.code)}</strong></span>
+                <span>Kazanç: <strong style="color: var(--accent-lime);">${formatTL(c.potentialPayout)}</strong></span>
+              </div>
+              <div class="coupon-legs">${legsHtml}</div>
+              <div class="coupon-actions">
+                ${c.status === "pending" ? `
+                  <button type="button" class="btn-lime-sm" onclick="settleCoupon('${escapeHtml(c.id)}', 'won')">Kazandı Say</button>
+                  <button type="button" class="btn-danger-sm" onclick="settleCoupon('${escapeHtml(c.id)}', 'lost')">Kaybetti Say</button>
+                  <button type="button" class="btn-ghost" onclick="cancelCoupon('${escapeHtml(c.id)}')">İptal Et</button>
+                ` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function settleCoupon(id, outcome) {
+      const c = state.coupons.find((item) => item.id === id);
+      if (!c || c.status !== "pending") return;
+      c.status = outcome;
+      if (outcome === "won") {
+        state.balance = Number((state.balance + c.potentialPayout).toFixed(2));
+        state.transactions.unshift({
+          id: "tx-" + Date.now(),
+          type: "credit",
+          title: `Kazanç: ${c.name} (${c.code})`,
+          amount: c.potentialPayout,
+          balanceAfter: state.balance,
+          time: nowTime()
+        });
+      }
+      saveState();
+      updateBadges();
+      renderCouponsView();
+    }
+
+    function cancelCoupon(id) {
+      const c = state.coupons.find((item) => item.id === id);
+      if (!c || c.status !== "pending") return;
+      c.status = "cancelled";
+      state.balance = Number((state.balance + c.stake).toFixed(2));
+      state.transactions.unshift({
+        id: "tx-" + Date.now(),
+        type: "credit",
+        title: `İade: ${c.name} (${c.code})`,
+        amount: c.stake,
+        balanceAfter: state.balance,
+        time: nowTime()
+      });
+      saveState();
+      updateBadges();
+      renderCouponsView();
+    }
+
+    function renderWalletView() {
+      const txList = document.getElementById("transactionsList");
+      if (txList) {
+        txList.innerHTML = state.transactions.slice(0, 25).map((tx) => `
+          <div class="tx-row">
+            <div>
+              <div style="font-weight: 700; color: var(--text-primary);">${escapeHtml(tx.title)}</div>
+              <div style="font-size: 10px; color: var(--text-muted);">${escapeHtml(tx.time)}</div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-weight: 800; color: ${tx.amount >= 0 ? "#34D399" : "#FCA5A5"};">
+                ${tx.amount >= 0 ? "+" : ""}${formatTL(tx.amount)}
+              </div>
+              <div style="font-size: 10px; color: var(--text-muted);">${formatTL(tx.balanceAfter)}</div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const keyInp = document.getElementById("apiKeyInput");
+      if (keyInp) keyInp.value = state.apiKey || "";
+      renderApiLeagueSelector();
+    }
+
+    function addCustomBalance() {
+      const val = Number(document.getElementById("customAddInput")?.value || 0);
+      if (val <= 0) return;
+      state.balance = Number((state.balance + val).toFixed(2));
+      state.transactions.unshift({
+        id: "tx-" + Date.now(),
+        type: "credit",
+        title: "Manuel Bakiye Ekleme",
+        amount: val,
+        balanceAfter: state.balance,
+        time: nowTime()
+      });
+      saveState();
+      updateBadges();
+      renderWalletView();
+    }
+
+    function resetBalanceTo100k() {
+      state.balance = INITIAL_BALANCE;
+      saveState();
+      updateBadges();
+      renderWalletView();
+    }
+
+    function resetAllDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = defaultState();
+      fixtures = JSON.parse(JSON.stringify(INITIAL_FIXTURES));
+      updateBadges();
+      renderLeagueFilterStrip();
+      renderMatches();
+      renderSlip();
+      renderCouponsView();
+      renderWalletView();
+    }
+
+    function getAllApiLeagues() {
+      const map = new Map();
+      [...DEFAULT_API_LEAGUES, ...(state.customApiLeagues || [])].forEach((l) => {
+        if (l && l.key) map.set(l.key, l);
+      });
+      return Array.from(map.values());
+    }
+
+    function renderApiLeagueSelector() {
+      const grid = document.getElementById("apiLeaguesGrid");
+      const cnt = document.getElementById("apiSelectedLeagueCount");
+      const q = (document.getElementById("apiLeagueSearchInput")?.value || "").trim().toLowerCase();
+      const selectedSet = new Set(state.selectedApiLeagues || []);
+
+      if (cnt) cnt.textContent = `${selectedSet.size} lig seçili`;
+      if (!grid) return;
+
+      const list = getAllApiLeagues().filter((l) => {
+        if (!q) return true;
+        return `${l.title} ${l.key} ${l.group || ""}`.toLowerCase().includes(q);
+      });
+
+      grid.innerHTML = list.map((l) => {
+        const checked = selectedSet.has(l.key);
+        return `
+          <label class="api-league-item ${checked ? "selected" : ""}">
+            <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleApiLeague('${escapeHtml(l.key)}')" />
+            <div class="api-league-info">
+              <div class="api-league-name">${escapeHtml(l.title)}</div>
+              <div class="api-league-meta">${escapeHtml(l.key)}</div>
+            </div>
+          </label>
+        `;
+      }).join("");
+    }
+
+    function toggleApiLeague(key) {
+      const set = new Set(state.selectedApiLeagues || []);
+      if (set.has(key)) set.delete(key);
+      else set.add(key);
+      state.selectedApiLeagues = Array.from(set);
+      saveState();
+      renderApiLeagueSelector();
+    }
+
+    function selectPopularApiLeagues() {
+      state.selectedApiLeagues = [...POPULAR_API_LEAGUE_KEYS];
+      saveState();
+      renderApiLeagueSelector();
+    }
+
+    function selectNationalTeamApiLeagues() {
+      state.selectedApiLeagues = [...NATIONAL_TEAM_API_LEAGUE_KEYS];
+      saveState();
+      renderApiLeagueSelector();
+    }
+
+    function selectAllApiLeagues() {
+      state.selectedApiLeagues = getAllApiLeagues().map((l) => l.key);
+      saveState();
+      renderApiLeagueSelector();
+    }
+
+    function clearAllApiLeagues() {
+      state.selectedApiLeagues = [];
+      saveState();
+      renderApiLeagueSelector();
+    }
+
+    function saveApiKey() {
+      const key = (document.getElementById("apiKeyInput")?.value || "").trim();
+      state.apiKey = key;
+      saveState();
+      refreshBulletin();
+    }
+
+    function clearApiKey() {
+      state.apiKey = "";
+      const inp = document.getElementById("apiKeyInput");
+      if (inp) inp.value = "";
+      saveState();
+      const st = document.getElementById("feedStatusText");
+      if (st) st.textContent = "Yerel";
+    }
+
+    async function discoverAllApiLeagues() {
+      const key = (state.apiKey || "").trim();
+      if (!key) return;
+      try {
+        const res = await fetch(`https://api.the-odds-api.com/v4/sports/?apiKey=${encodeURIComponent(key)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const soccer = (Array.isArray(data) ? data : []).filter((s) => s.key && s.key.startsWith("soccer_"));
+        state.customApiLeagues = soccer.map((s) => ({ key: s.key, title: s.title, group: s.group || "API" }));
+        saveState();
+        renderApiLeagueSelector();
+      } catch {}
+    }
+
+    async function refreshBulletin() {
+      const st = document.getElementById("feedStatusText");
+      const key = (state.apiKey || "").trim();
+      if (!key || !state.selectedApiLeagues?.length) {
+        if (st) st.textContent = "Yerel";
+        renderMatches();
+        return;
+      }
+
+      if (st) st.textContent = "Çekiliyor...";
+      try {
+        const leagueKey = state.selectedApiLeagues[0];
+        const res = await fetch(`https://api.the-odds-api.com/v4/sports/${encodeURIComponent(leagueKey)}/odds/?apiKey=${encodeURIComponent(key)}&regions=eu&markets=h2h`);
+        if (!res.ok) throw new Error("API");
+        const games = await res.json();
+        if (Array.isArray(games) && games.length) {
+          const mapped = games.slice(0, 15).map((g, idx) => {
+            const bm = g.bookmakers?.[0]?.markets?.[0]?.outcomes || [];
+            const o1 = bm.find((o) => o.name === g.home_team)?.price || 2.1;
+            const o2 = bm.find((o) => o.name === g.away_team)?.price || 3.2;
+            const oX = bm.find((o) => o.name === "Draw")?.price || 3.4;
+            return {
+              id: g.id || `api-${idx}`,
+              league: g.sport_title || "API Lig",
+              home: g.home_team,
+              away: g.away_team,
+              isLive: false,
+              minute: 0,
+              homeScore: 0,
+              awayScore: 0,
+              kickoff: new Date(g.commence_time).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }),
+              markets: buildFixtureMarkets(o1, oX, o2)
+            };
+          });
+          fixtures = [...mapped, ...INITIAL_FIXTURES];
+          if (st) st.textContent = "Canlı API";
+        }
+      } catch {
+        if (st) st.textContent = "Yerel";
+      }
+      renderMatches();
+    }
+
+    // Hafif canlı skor simülasyonu
+    setInterval(() => {
+      let changed = false;
+      fixtures.forEach((f) => {
+        if (!f.isLive) return;
+        f.minute = Math.min(90, (f.minute || 1) + 1);
+        f.kickoff = `Canlı ${f.minute}'`;
+        if (Math.random() < 0.08) {
+          if (Math.random() < 0.55) f.homeScore += 1;
+          else f.awayScore += 1;
+          changed = true;
+        }
+      });
+      if (changed && (currentView === "bulletin" || currentView === "live")) {
+        renderMatches();
+      }
+      if (changed && currentView === "coupons") {
+        renderCouponsView();
+      }
+    }, 8000);
+
+    // Başlangıç
+    checkAuth();
+    applyZoom();
+    updateBadges();
+    renderLeagueFilterStrip();
+    renderCouponStatusStrip();
+    renderMatches();
+    renderSlip();
+    renderCouponsView();
+    renderWalletView();
+  </script>
+</body>
+</html>
