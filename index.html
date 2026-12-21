@@ -1447,7 +1447,6 @@
             </div>
             <div style="display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap;">
               <button class="btn-ghost" onclick="resetBalanceTo100k()">100.000 TL'ye Sıfırla</button>
-              <button class="btn-ghost" onclick="resetAllDemoData()">Tüm Verileri Sıfırla</button>
             </div>
           </div>
 
@@ -2926,17 +2925,6 @@
       });
       saveState();
       updateSlipSummary();
-      renderWalletView();
-    }
-
-    function resetAllDemoData() {
-      state = defaultState();
-      selectedCouponStatus = "ALL";
-      expandedCouponIds.clear();
-      saveState();
-      updateSlipSummary();
-      renderMatches();
-      renderSlip();
       renderWalletView();
     }
 
