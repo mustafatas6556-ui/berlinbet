@@ -1802,7 +1802,7 @@
               </p>
               <div id="apiLeaguesGrid" class="api-leagues-grid"></div>
               <p style="font-size: 10px; color: var(--text-muted); margin-top: 8px;">
-                Seçilen ligler ortak akışa eklenir ve tüm cihazlarda görünür. Her lig API kotası kullanır.
+                Lig seçimi bu cihazda geçerlidir; bakiye ve yapılan kuponlar cihazlar arasında eşitlenir.
               </p>
             </div>
           </div>
@@ -2224,17 +2224,11 @@
     let lastSharedUpdatedAt = "";
     let sharedWritePromise = null;
     let lastSharedPayload = "";
-    let refreshAfterSharedSave = false;
 
     function sharedStatePayload() {
       return {
         balance: state.balance,
-        slip: state.slip,
-        coupons: state.coupons,
-        transactions: state.transactions,
-        selectedApiLeagues: state.selectedApiLeagues,
-        cachedFixtures: state.cachedFixtures,
-        cachedScores: state.cachedScores
+        coupons: state.coupons
       };
     }
 
@@ -2277,14 +2271,8 @@
       clearTimeout(sharedSaveTimer);
       sharedSaveTimer = setTimeout(() => {
         sharedSaveTimer = null;
-        putSharedState().then(() => {
-          if (refreshAfterSharedSave) {
-            refreshAfterSharedSave = false;
-            refreshBulletin();
-          }
-        }).catch(() => {
+        putSharedState().catch(() => {
           lastSharedPayload = "";
-          refreshAfterSharedSave = false;
           setSharedStateStatus("Ortak veriler kaydedilemedi; veritabanı ayarlarını kontrol edin.", true);
         });
       }, 250);
@@ -3193,37 +3181,37 @@
       if (set.has(key)) set.delete(key);
       else set.add(key);
       state.selectedApiLeagues = Array.from(set);
-      refreshAfterSharedSave = true;
       saveState();
       renderApiLeagueSelector();
+      refreshBulletin();
     }
 
     function selectPopularApiLeagues() {
       state.selectedApiLeagues = [...POPULAR_API_LEAGUE_KEYS];
-      refreshAfterSharedSave = true;
       saveState();
       renderApiLeagueSelector();
+      refreshBulletin();
     }
 
     function selectNationalTeamApiLeagues() {
       state.selectedApiLeagues = [...NATIONAL_TEAM_API_LEAGUE_KEYS];
-      refreshAfterSharedSave = true;
       saveState();
       renderApiLeagueSelector();
+      refreshBulletin();
     }
 
     function selectAllApiLeagues() {
       state.selectedApiLeagues = getAllApiLeagues().map((l) => l.key);
-      refreshAfterSharedSave = true;
       saveState();
       renderApiLeagueSelector();
+      refreshBulletin();
     }
 
     function clearAllApiLeagues() {
       state.selectedApiLeagues = [];
-      refreshAfterSharedSave = true;
       saveState();
       renderApiLeagueSelector();
+      refreshBulletin();
     }
 
     function saveApiKey() {
@@ -3291,8 +3279,9 @@
       let usingCachedFixtures = false;
       let apiUnavailable = false;
       let apiStatusMessage = "";
+      const leagues = encodeURIComponent((state.selectedApiLeagues || []).join(","));
       try {
-        const res = await fetch("/api/odds");
+        const res = await fetch(`/api/odds?leagues=${leagues}`);
         if (!res.ok) {
           let error;
           try {
@@ -3306,7 +3295,7 @@
         games = await res.json();
         if (!Array.isArray(games)) throw new Error("Invalid odds response");
         try {
-          const scoresRes = await fetch("/api/scores");
+          const scoresRes = await fetch(`/api/scores?leagues=${leagues}`);
           if (scoresRes.ok) liveScores = await scoresRes.json();
         } catch {}
 
@@ -3396,23 +3385,11 @@
 
     function applySharedState(shared) {
       if (!shared?.state) return;
-      const previousLeagues = JSON.stringify(state.selectedApiLeagues || []);
       applyingRemoteState = true;
       state = {
         ...state,
         balance: shared.state.balance,
-        slip: shared.state.slip,
-        coupons: shared.state.coupons,
-        transactions: shared.state.transactions,
-        selectedApiLeagues: Array.isArray(shared.state.selectedApiLeagues)
-          ? shared.state.selectedApiLeagues
-          : state.selectedApiLeagues,
-        cachedFixtures: Array.isArray(shared.state.cachedFixtures)
-          ? (shared.state.cachedFixtures.length ? shared.state.cachedFixtures : state.cachedFixtures)
-          : state.cachedFixtures,
-        cachedScores: Array.isArray(shared.state.cachedScores)
-          ? (shared.state.cachedScores.length ? shared.state.cachedScores : state.cachedScores)
-          : state.cachedScores
+        coupons: shared.state.coupons
       };
       lastSharedPayload = JSON.stringify(sharedStatePayload());
       lastSharedUpdatedAt = shared.updatedAt || lastSharedUpdatedAt;
@@ -3427,7 +3404,6 @@
       renderCouponStatusStrip();
       renderCouponsView();
       renderWalletView();
-      if (previousLeagues !== JSON.stringify(state.selectedApiLeagues || [])) refreshBulletin();
     }
 
     async function syncSharedState(initial = false) {
