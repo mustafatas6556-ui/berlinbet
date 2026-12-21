@@ -2,7 +2,7 @@
 
 ## Render ile kalıcı web yayını
 
-Render yayını, `render-app/` içindeki mevcut telefon tasarımını kullanır. Ziyaretçiler Supabase’de saklanan ortak lig seçimini, maç akışını, bakiyeyi ve oynanmış kuponları görür. Açık kupon seçimleri cihazda kalır. Bakiye & API bölümünden ligleri arayıp seçmek, seçimi tüm cihazlarda günceller. Her seçili lig The Odds API kotasını kullanır. Son başarılı maç verisi ortak saklanır ve API geçici olarak hata verirse ekranda tutulur. Site, ortak kullanıcı adı ve şifreyle korunur.
+Render yayını, `render-app/` içindeki mevcut telefon tasarımını kullanır. Ziyaretçiler Supabase’de saklanan ortak lig seçimini, maç akışını, bakiyeyi ve oynanmış kuponları görür. Açık kupon seçimleri cihazda kalır. Bakiye & API bölümünden ligleri arayıp seçmek, seçimi tüm cihazlarda günceller. Her seçili lig The Odds API kotasını kullanır. Maç API’si tüm cihazlardan duraklatılabilir; son maç verisi Supabase’de korunur ve yeniden açılana kadar gösterilir. Site, ortak kullanıcı adı ve şifreyle korunur.
 
 1. [Render Blueprint’i başlat](https://render.com/deploy?repo=https://github.com/mustafatas6556-ui/berlinbet) ve GitHub erişimini onayla.
 2. Supabase projesinde SQL Editor’ü açıp `shared-state-setup.sql` dosyasını çalıştır.

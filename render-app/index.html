@@ -1700,6 +1700,7 @@
                 <span id="feedStatusText">Yerel</span>
               </div>
               <button type="button" class="btn-ghost" onclick="refreshBulletin()" title="Maçları API'den şimdi çek">Maçları Çek</button>
+              <button type="button" class="btn-ghost" id="apiPauseButton" onclick="toggleApiPause()">Maç API'sini Durdur</button>
             </div>
 
             <div class="filter-strip" id="leagueFilterStrip"></div>
@@ -2186,6 +2187,7 @@
         ],
         apiKey: "",
         selectedApiLeagues: [...POPULAR_API_LEAGUE_KEYS],
+        apiPaused: false,
         customApiLeagues: [],
         cachedFixtures: [],
         cachedScores: [],
@@ -2207,6 +2209,7 @@
           coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
           transactions: Array.isArray(parsed.transactions) ? parsed.transactions : defaultState().transactions,
           selectedApiLeagues: Array.isArray(parsed.selectedApiLeagues) ? parsed.selectedApiLeagues : [...POPULAR_API_LEAGUE_KEYS],
+          apiPaused: parsed.apiPaused === true,
           customApiLeagues: Array.isArray(parsed.customApiLeagues) ? parsed.customApiLeagues : [],
           cachedFixtures: Array.isArray(parsed.cachedFixtures) ? parsed.cachedFixtures : [],
           cachedScores: Array.isArray(parsed.cachedScores) ? parsed.cachedScores : [],
@@ -2223,12 +2226,16 @@
     let lastSharedUpdatedAt = "";
     let sharedWritePromise = null;
     let lastSharedPayload = "";
+    let apiPauseSaving = false;
+    let sharedStateReady = false;
 
     function sharedStatePayload() {
       return {
         balance: state.balance,
         coupons: state.coupons,
-        selectedApiLeagues: state.selectedApiLeagues
+        selectedApiLeagues: state.selectedApiLeagues,
+        cachedFixtures: state.cachedFixtures,
+        cachedScores: state.cachedScores
       };
     }
 
@@ -2237,6 +2244,68 @@
       if (!element) return;
       element.textContent = message;
       element.style.color = isError ? "#FCA5A5" : "var(--text-secondary)";
+    }
+
+    function renderApiPauseButton() {
+      const button = document.getElementById("apiPauseButton");
+      if (!button) return;
+      button.textContent = state.apiPaused ? "Maç API'sini Aç" : "Maç API'sini Durdur";
+      button.title = state.apiPaused
+        ? "Maçları API'den yeniden çekmeye başla"
+        : "Maç verisi çekmeyi tüm cihazlarda durdur";
+      button.setAttribute("aria-pressed", String(state.apiPaused));
+      button.disabled = apiPauseSaving || !sharedStateReady;
+    }
+
+    async function saveApiPause(paused) {
+      const response = await fetch("/api/pause", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          apiPaused: paused,
+          cachedFixtures: state.cachedFixtures,
+          cachedScores: state.cachedScores
+        })
+      });
+      if (!response.ok) throw new Error("API pause state save failed");
+      const saved = await response.json();
+      lastSharedUpdatedAt = saved.updatedAt || lastSharedUpdatedAt;
+    }
+
+    async function toggleApiPause() {
+      if (apiPauseSaving) return;
+      apiPauseSaving = true;
+      const wasPaused = state.apiPaused;
+      state.apiPaused = !wasPaused;
+      renderApiPauseButton();
+      const hadPendingStateSave = !!sharedSaveTimer;
+      if (sharedSaveTimer) {
+        clearTimeout(sharedSaveTimer);
+        sharedSaveTimer = null;
+      }
+
+      try {
+        if (hadPendingStateSave || sharedWritePromise) await putSharedState();
+        await saveApiPause(state.apiPaused);
+        lastSharedPayload = JSON.stringify(sharedStatePayload());
+        saveState();
+        if (state.apiPaused) {
+          setSharedStateStatus("API durduruldu; kayıtlı maçlar korunuyor.");
+          refreshBulletin();
+        } else {
+          await discoverAllApiLeagues();
+          refreshBulletin();
+        }
+      } catch {
+        state.apiPaused = wasPaused;
+        lastSharedPayload = JSON.stringify(sharedStatePayload());
+        saveState();
+        renderApiPauseButton();
+        setSharedStateStatus("API durumu kaydedilemedi; bağlantıyı kontrol edin.", true);
+      } finally {
+        apiPauseSaving = false;
+        renderApiPauseButton();
+      }
     }
 
     async function putSharedState() {
@@ -3228,6 +3297,10 @@
 
     async function discoverAllApiLeagues() {
       const status = document.getElementById("apiLeagueLoadStatus");
+      if (state.apiPaused) {
+        if (status) status.textContent = "API durduruldu; lig listesi yenilenmedi.";
+        return;
+      }
       if (status) status.textContent = "Ligler API'den yükleniyor...";
       try {
         const res = await fetch("/api/sports");
@@ -3247,55 +3320,61 @@
 
     async function refreshBulletin() {
       const st = document.getElementById("feedStatusText");
-      if (st) st.textContent = "Çekiliyor...";
+      if (st) st.textContent = state.apiPaused ? "Durduruldu" : "Çekiliyor...";
       let games = [];
       let liveScores = [];
       let usingCachedFixtures = false;
       let apiUnavailable = false;
       let apiStatusMessage = "";
       const leagues = encodeURIComponent((state.selectedApiLeagues || []).join(","));
-      try {
-        const res = await fetch(`/api/odds?leagues=${leagues}`);
-        if (!res.ok) {
-          let error;
-          try {
-            error = await res.json();
-          } catch {}
-          apiStatusMessage = error?.error === "Odds API key is not configured"
-            ? "The Odds API anahtarı ayarlı değil"
-            : "The Odds API erişilemiyor";
-          throw new Error("API");
-        }
-        games = await res.json();
-        if (!Array.isArray(games)) throw new Error("Invalid odds response");
-        try {
-          const scoresRes = await fetch(`/api/scores?leagues=${leagues}`);
-          if (scoresRes.ok) liveScores = await scoresRes.json();
-        } catch {}
-
-        state.cachedFixtures = games.slice(0, 300).map((game) => ({
-          id: game.id,
-          sport_title: game.sport_title,
-          home_team: game.home_team,
-          away_team: game.away_team,
-          commence_time: game.commence_time,
-          bookmakers: (game.bookmakers || []).slice(0, 1).map((bookmaker) => ({
-            markets: (bookmaker.markets || []).slice(0, 1).map((market) => ({
-              outcomes: (market.outcomes || []).map(({ name, price }) => ({ name, price }))
-            }))
-          }))
-        }));
-        state.cachedScores = (Array.isArray(liveScores) ? liveScores : []).slice(0, 300).map((game) => ({
-          id: game.id,
-          completed: game.completed,
-          scores: (game.scores || []).map(({ name, score }) => ({ name, score }))
-        }));
-        saveState();
-      } catch {
+      if (state.apiPaused) {
         games = state.cachedFixtures;
         liveScores = state.cachedScores;
         usingCachedFixtures = games.length > 0;
-        apiUnavailable = true;
+      } else {
+        try {
+          const res = await fetch(`/api/odds?leagues=${leagues}`);
+          if (!res.ok) {
+            let error;
+            try {
+              error = await res.json();
+            } catch {}
+            apiStatusMessage = error?.error === "Odds API key is not configured"
+              ? "The Odds API anahtarı ayarlı değil"
+              : "The Odds API erişilemiyor";
+            throw new Error("API");
+          }
+          games = await res.json();
+          if (!Array.isArray(games)) throw new Error("Invalid odds response");
+          try {
+            const scoresRes = await fetch(`/api/scores?leagues=${leagues}`);
+            if (scoresRes.ok) liveScores = await scoresRes.json();
+          } catch {}
+
+          state.cachedFixtures = games.slice(0, 300).map((game) => ({
+            id: game.id,
+            sport_title: game.sport_title,
+            home_team: game.home_team,
+            away_team: game.away_team,
+            commence_time: game.commence_time,
+            bookmakers: (game.bookmakers || []).slice(0, 1).map((bookmaker) => ({
+              markets: (bookmaker.markets || []).slice(0, 1).map((market) => ({
+                outcomes: (market.outcomes || []).map(({ name, price }) => ({ name, price }))
+              }))
+            }))
+          }));
+          state.cachedScores = (Array.isArray(liveScores) ? liveScores : []).slice(0, 300).map((game) => ({
+            id: game.id,
+            completed: game.completed,
+            scores: (game.scores || []).map(({ name, score }) => ({ name, score }))
+          }));
+          saveState();
+        } catch {
+          games = state.cachedFixtures;
+          liveScores = state.cachedScores;
+          usingCachedFixtures = games.length > 0;
+          apiUnavailable = true;
+        }
       }
 
       try {
@@ -3337,11 +3416,13 @@
       }
 
       if (st) {
-        st.textContent = apiUnavailable
-          ? (usingCachedFixtures
-            ? "Kayıtlı maçlar · " + (apiStatusMessage || "API bağlantısı yok")
-            : apiStatusMessage || "Maçlar yüklenemedi")
-          : "Canlı API";
+        st.textContent = state.apiPaused
+          ? (usingCachedFixtures ? "API durduruldu · kayıtlı maçlar" : "API durduruldu · kayıtlı maç yok")
+          : apiUnavailable
+            ? (usingCachedFixtures
+              ? "Kayıtlı maçlar · " + (apiStatusMessage || "API bağlantısı yok")
+              : apiStatusMessage || "Maçlar yüklenemedi")
+            : "Canlı API";
       }
       renderMatches();
       settlePendingCouponsWithApiFootball();
@@ -3360,6 +3441,9 @@
     function applySharedState(shared) {
       if (!shared?.state) return;
       const previousLeagues = JSON.stringify(state.selectedApiLeagues || []);
+      const previousApiPaused = state.apiPaused;
+      const previousFixtures = JSON.stringify(state.cachedFixtures);
+      const previousScores = JSON.stringify(state.cachedScores);
       applyingRemoteState = true;
       state = {
         ...state,
@@ -3367,22 +3451,42 @@
         coupons: shared.state.coupons,
         selectedApiLeagues: Array.isArray(shared.state.selectedApiLeagues)
           ? shared.state.selectedApiLeagues
-          : state.selectedApiLeagues
+          : state.selectedApiLeagues,
+        apiPaused: shared.state.apiPaused === true,
+        cachedFixtures: Array.isArray(shared.state.cachedFixtures) && shared.state.cachedFixtures.length
+          ? shared.state.cachedFixtures
+          : state.cachedFixtures,
+        cachedScores: Array.isArray(shared.state.cachedScores) && shared.state.cachedScores.length
+          ? shared.state.cachedScores
+          : state.cachedScores
       };
-      lastSharedPayload = JSON.stringify(sharedStatePayload());
+      lastSharedPayload = JSON.stringify({
+        balance: shared.state.balance,
+        coupons: shared.state.coupons,
+        selectedApiLeagues: shared.state.selectedApiLeagues,
+        cachedFixtures: shared.state.cachedFixtures,
+        cachedScores: shared.state.cachedScores
+      });
       lastSharedUpdatedAt = shared.updatedAt || lastSharedUpdatedAt;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch {}
       applyingRemoteState = false;
+      if (lastSharedPayload !== JSON.stringify(sharedStatePayload())) saveState();
       updateBadges();
       renderMatches();
       renderSlip();
       renderApiLeagueSelector();
+      renderApiPauseButton();
       renderCouponStatusStrip();
       renderCouponsView();
       renderWalletView();
-      if (previousLeagues !== JSON.stringify(state.selectedApiLeagues || [])) refreshBulletin();
+      if (previousLeagues !== JSON.stringify(state.selectedApiLeagues || [])
+        || previousApiPaused !== state.apiPaused
+        || (state.apiPaused && (previousFixtures !== JSON.stringify(state.cachedFixtures)
+          || previousScores !== JSON.stringify(state.cachedScores)))) {
+        refreshBulletin();
+      }
     }
 
     async function syncSharedState(initial = false) {
@@ -3398,6 +3502,8 @@
         } else if (initial || shared.updatedAt > lastSharedUpdatedAt) {
           applySharedState(shared);
         }
+        sharedStateReady = true;
+        renderApiPauseButton();
         setSharedStateStatus("Ortak bakiye ve kuponlar eşitleniyor.");
       } catch {
         setSharedStateStatus("Ortak veriler eşitlenemedi; Supabase ayarlarını kontrol edin.", true);
@@ -3407,8 +3513,11 @@
     }
 
     renderApiLeagueSelector();
-    discoverAllApiLeagues();
-    syncSharedState(true).then(() => refreshBulletin());
+    renderApiPauseButton();
+    syncSharedState(true).then(() => {
+      if (!state.apiPaused) discoverAllApiLeagues();
+      refreshBulletin();
+    });
     setInterval(() => syncSharedState(false), 3000);
     setInterval(refreshBulletin, 60 * 60 * 1000);
   </script>

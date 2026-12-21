@@ -21,7 +21,10 @@ const inFlight = new Map();
 const defaultSharedState = {
   balance: 100000,
   coupons: [],
-  selectedApiLeagues: [leagueKey]
+  selectedApiLeagues: [leagueKey],
+  apiPaused: false,
+  cachedFixtures: [],
+  cachedScores: []
 };
 
 function send(res, status, type, body, extraHeaders = {}) {
@@ -109,12 +112,36 @@ function normalizeSharedState(value) {
   if (!Array.isArray(value.coupons) || value.coupons.length > 5000) return null;
   const selectedApiLeagues = Array.isArray(value.selectedApiLeagues)
     ? [...new Set(value.selectedApiLeagues.filter((key) => typeof key === "string" && /^[a-z0-9_]+$/.test(key)))]
-    : [...defaultSharedState.selectedApiLeagues];
+    : undefined;
+  if (value.selectedApiLeagues !== undefined && !Array.isArray(value.selectedApiLeagues)) return null;
+  const cachedFixtures = Array.isArray(value.cachedFixtures) ? value.cachedFixtures.slice(0, 300) : undefined;
+  const cachedScores = Array.isArray(value.cachedScores) ? value.cachedScores.slice(0, 300) : undefined;
+  if ((value.cachedFixtures !== undefined && !Array.isArray(value.cachedFixtures))
+    || (value.cachedScores !== undefined && !Array.isArray(value.cachedScores))) return null;
+  if ([cachedFixtures, cachedScores].filter(Boolean).some((items) => items.some((item) => !item || typeof item !== "object" || Array.isArray(item)))) return null;
+  if (Buffer.byteLength(JSON.stringify({ cachedFixtures, cachedScores })) > 700_000) return null;
   return {
     balance: value.balance,
     coupons: value.coupons,
-    selectedApiLeagues
+    ...(selectedApiLeagues ? { selectedApiLeagues } : {}),
+    ...(cachedFixtures ? { cachedFixtures } : {}),
+    ...(cachedScores ? { cachedScores } : {})
   };
+}
+
+function normalizeApiPause(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || typeof value.apiPaused !== "boolean") return null;
+  const cachedFixtures = value.cachedFixtures;
+  const cachedScores = value.cachedScores;
+  if (!Array.isArray(cachedFixtures) || !Array.isArray(cachedScores)) return null;
+  const state = {
+    apiPaused: value.apiPaused,
+    cachedFixtures: cachedFixtures.slice(0, 300),
+    cachedScores: cachedScores.slice(0, 300)
+  };
+  if ([state.cachedFixtures, state.cachedScores].some((items) => items.some((item) => !item || typeof item !== "object" || Array.isArray(item)))) return null;
+  if (Buffer.byteLength(JSON.stringify(state)) > 700_000) return null;
+  return state;
 }
 
 async function supabaseRequest(pathname, options = {}) {
@@ -139,9 +166,14 @@ async function readSharedState() {
   }
   const rows = await response.json();
   if (!rows.length) return { initialized: false, state: defaultSharedState, updatedAt: "" };
+  const normalizedState = normalizeSharedState(rows[0].state) || {};
   return {
     initialized: true,
-    state: { ...defaultSharedState, ...(normalizeSharedState(rows[0].state) || {}) },
+    state: {
+      ...defaultSharedState,
+      ...normalizedState,
+      apiPaused: rows[0].state?.apiPaused === true
+    },
     updatedAt: rows[0].updated_at
   };
 }
@@ -371,6 +403,21 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (req.method === "PUT" && url.pathname === "/api/pause") {
+    let incoming;
+    try {
+      incoming = normalizeApiPause(await readJsonBody(req));
+    } catch {
+      return sendJson(res, 400, { error: "Invalid API pause state" });
+    }
+    if (!incoming) return sendJson(res, 400, { error: "Invalid API pause state" });
+    try {
+      return sendJson(res, 200, await writeSharedState(incoming));
+    } catch {
+      return sendJson(res, 503, { error: "Shared state database is unavailable" });
+    }
+  }
+
   if (req.method === "GET" && url.pathname === "/api/football-results") {
     if (!apiFootballKey) return sendJson(res, 503, { error: "API-Football key is not configured" });
     try {
@@ -385,6 +432,8 @@ const server = http.createServer(async (req, res) => {
     const leagues = requestedLeagueKeys(url);
     if (!leagues) return sendJson(res, 400, { error: "Invalid league selection" });
     try {
+      const shared = await readSharedState();
+      if (shared.state.apiPaused) return sendJson(res, 200, shared.state.cachedFixtures);
       const result = await fetchSelectedLeagueData("odds", { regions: "eu", markets: "h2h" }, leagues);
       return sendJson(res, result.status, result.data);
     } catch {
@@ -393,6 +442,12 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && url.pathname === "/api/sports") {
+    try {
+      const shared = await readSharedState();
+      if (shared.state.apiPaused) return sendJson(res, 503, { error: "Odds API is paused" });
+    } catch {
+      return sendJson(res, 503, { error: "Shared state database is unavailable" });
+    }
     const upstream = apiUrl("/sports/", { all: "true" });
     if (!upstream) return sendJson(res, 503, { error: "Odds API key is not configured" });
     try {
@@ -412,6 +467,8 @@ const server = http.createServer(async (req, res) => {
     const leagues = requestedLeagueKeys(url);
     if (!leagues) return sendJson(res, 400, { error: "Invalid league selection" });
     try {
+      const shared = await readSharedState();
+      if (shared.state.apiPaused) return sendJson(res, 200, shared.state.cachedScores);
       const result = await fetchSelectedLeagueData("scores", { daysFrom: "3" }, leagues);
       return sendJson(res, result.status, result.data);
     } catch {
