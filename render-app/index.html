@@ -1700,7 +1700,6 @@
                 <span id="feedStatusText">Yerel</span>
               </div>
               <button type="button" class="btn-ghost" onclick="refreshBulletin()" title="Maçları API'den şimdi çek">Maçları Çek</button>
-              <button type="button" class="btn-ghost" onclick="addTestMatch()" title="A Takımı ile B Takımı test maçını ekle">Test Maçı Ekle</button>
             </div>
 
             <div class="filter-strip" id="leagueFilterStrip"></div>
@@ -3244,32 +3243,6 @@
       } catch {
         if (status) status.textContent = "Lig listesi yüklenemedi; API anahtarını ve bağlantıyı kontrol edin.";
       }
-    }
-
-    function addTestMatch() {
-      const match = {
-        id: "test-match-a-b",
-        league: "Test Lig",
-        home: "A Takımı",
-        away: "B Takımı",
-        isLive: false,
-        minute: 0,
-        homeScore: 0,
-        awayScore: 0,
-        kickoff: "0-0",
-        markets: buildFixtureMarkets(2.10, 3.40, 3.20)
-      };
-      const existingIndex = fixtures.findIndex((fixture) => fixture.id === match.id);
-      if (existingIndex >= 0) {
-        fixtures[existingIndex] = match;
-      } else {
-        fixtures.push(match);
-      }
-      state.cachedFixtures = (Array.isArray(state.cachedFixtures) ? state.cachedFixtures : []).filter((fixture) => fixture.id !== match.id);
-      saveState();
-      renderMatches();
-      updateBadges();
-      showSlipAlert("A Takımı - B Takımı test maçı eklendi.");
     }
 
     async function refreshBulletin() {
