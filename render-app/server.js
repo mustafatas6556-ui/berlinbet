@@ -133,12 +133,10 @@ async function supabaseRequest(pathname, options = {}) {
   if (!supabaseUrl || !supabaseServiceRoleKey) throw new Error("Shared database is not configured");
   const headers = {
     apikey: supabaseServiceRoleKey,
+    Authorization: `Bearer ${supabaseServiceRoleKey}`,
     "Content-Type": "application/json",
     ...options.headers
   };
-  if (!supabaseServiceRoleKey.startsWith("sb_secret_")) {
-    headers.Authorization = `Bearer ${supabaseServiceRoleKey}`;
-  }
   return fetch(`${supabaseUrl}/rest/v1/${pathname}`, {
     ...options,
     headers
