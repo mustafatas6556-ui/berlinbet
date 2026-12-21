@@ -1699,8 +1699,6 @@
                 <span class="live-dot"></span>
                 <span id="feedStatusText">Yerel</span>
               </div>
-              <button type="button" class="btn-ghost" onclick="refreshBulletin()" title="Maçları API'den şimdi çek">Maçları Çek</button>
-              <button type="button" class="btn-ghost" id="apiPauseButton" onclick="toggleApiPause()">Maç API'sini Durdur</button>
             </div>
 
             <div class="filter-strip" id="leagueFilterStrip"></div>
@@ -1728,15 +1726,14 @@
                 placeholder="Kupon adı veya kod ara..."
                 oninput="renderCouponsView()"
               />
-              <input
-                type="date"
-                id="couponDateFilter"
-                class="date-filter-input"
-                title="Bu tarihten bugüne kadar filtrele"
-                aria-label="Bu tarihten bugüne kadar filtrele"
-                onchange="renderCouponsView()"
-              />
-              <button type="button" class="btn-ghost" onclick="clearCouponSearch()">Temizle</button>
+              <label style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text-secondary);">
+                Başlangıç
+                <input type="date" id="couponStartDateFilter" class="date-filter-input" onchange="renderCouponsView()" />
+              </label>
+              <label style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text-secondary);">
+                Bitiş
+                <input type="date" id="couponEndDateFilter" class="date-filter-input" onchange="renderCouponsView()" />
+              </label>
             </div>
 
             <div class="analysis-grid" id="couponAnalysisBox"></div>
@@ -1775,6 +1772,10 @@
               Maçlar tüm ziyaretçilere aynı The Odds API kaynağından sunulur. API anahtarı sunucu ayarlarında güvenli tutulur.
               Site parolasını bilen herkes ortak bakiye ve kuponları kullanır.
             </p>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;margin:10px 0;">
+              <button type="button" class="btn-ghost" onclick="refreshBulletin()" title="Seçili liglerin maçlarını şimdi çek">Maçları Çek</button>
+              <button type="button" class="btn-ghost" id="apiPauseButton" onclick="toggleApiPause()">Maç API'sini Durdur</button>
+            </div>
             <p id="sharedStateStatus" role="status" aria-live="polite" style="font-size: 11px; color: var(--text-secondary); margin-top: 8px;">
               Ortak veritabanına bağlanıyor...
             </p>
@@ -2592,6 +2593,10 @@
           if (!hay.includes(q)) return false;
         }
         return true;
+      }).sort((a, b) => {
+        const leagueCompare = String(a.league || "").localeCompare(String(b.league || ""), "tr");
+        if (leagueCompare !== 0) return leagueCompare;
+        return String(a.home || "").localeCompare(String(b.home || ""), "tr");
       });
 
       if (!filtered.length) {
@@ -2793,6 +2798,10 @@
         name: customName,
         dateISO: todayISO(),
         time: nowTime(),
+        startDateISO: todayISO(),
+        startTime: nowTime(),
+        endDateISO: null,
+        endTime: null,
         legs: state.slip.map((l) => ({ ...l })),
         totalOdds,
         stake,
@@ -2993,16 +3002,6 @@
       renderCouponsView();
     }
 
-    function clearCouponSearch() {
-      const q = document.getElementById("couponSearchInput");
-      const d = document.getElementById("couponDateFilter");
-      if (q) q.value = "";
-      if (d) d.value = "";
-      selectedCouponStatus = "ALL";
-      renderCouponStatusStrip();
-      renderCouponsView();
-    }
-
     function toggleCouponExpand(id) {
       if (expandedCouponIds.has(id)) expandedCouponIds.delete(id);
       else expandedCouponIds.add(id);
@@ -3015,10 +3014,12 @@
       if (!list) return;
 
       const q = (document.getElementById("couponSearchInput")?.value || "").trim().toLowerCase();
-      const dateVal = document.getElementById("couponDateFilter")?.value || "";
+      const startDateVal = document.getElementById("couponStartDateFilter")?.value || "";
+      const endDateVal = document.getElementById("couponEndDateFilter")?.value || "";
 
       const dateAndQueryItems = state.coupons.filter((c) => {
-        if (dateVal && (!c.dateISO || c.dateISO < dateVal)) return false;
+        if (startDateVal && (!c.dateISO || c.dateISO < startDateVal)) return false;
+        if (endDateVal && (!c.endDateISO || c.endDateISO > endDateVal)) return false;
         if (q) {
           const hay = `${c.name} ${c.code}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -3077,6 +3078,16 @@
 
       list.innerHTML = items.map((c) => {
         const isOpen = expandedCouponIds.has(c.id);
+        const startDateISO = c.startDateISO || c.dateISO;
+        const startTime = c.startTime || c.time;
+        const startText = startDateISO
+          ? `${formatDateFromISO(startDateISO)} ${escapeHtml(startTime || "")}`
+          : "Başlangıç tarihi yok";
+        const endText = c.status === "pending"
+          ? "Devam ediyor"
+          : c.endDateISO
+            ? `${formatDateFromISO(c.endDateISO)} ${escapeHtml(c.endTime || "")}`
+            : "Bitiş tarihi yok";
         const legsHtml = c.legs.map((leg) => {
           const st = c.status === "pending"
             ? evaluateLegLiveStatus(leg)
@@ -3099,7 +3110,8 @@
               <div class="coupon-summary-left">
                 <div class="coupon-name-badge">${escapeHtml(c.name)}</div>
                 <div class="coupon-meta-line">
-                  <span class="coupon-date-pill">${formatDateFromISO(c.dateISO)} ${escapeHtml(c.time)}</span>
+                  <span class="coupon-date-pill">Başlangıç: ${startText}</span>
+                  <span class="coupon-date-pill">Bitiş: ${endText}</span>
                   <span class="status-pill ${c.status}">${statusLabels[c.status] || c.status}</span>
                 </div>
               </div>
@@ -3130,6 +3142,8 @@
       const c = state.coupons.find((item) => item.id === id);
       if (!c || c.status !== "pending") return;
       c.status = outcome;
+      c.endDateISO = todayISO();
+      c.endTime = nowTime();
       if (outcome === "won") {
         state.balance = Number((state.balance + c.potentialPayout).toFixed(2));
         state.transactions.unshift({
@@ -3150,6 +3164,8 @@
       const c = state.coupons.find((item) => item.id === id);
       if (!c || c.status !== "pending") return;
       c.status = "cancelled";
+      c.endDateISO = todayISO();
+      c.endTime = nowTime();
       state.balance = Number((state.balance + c.stake).toFixed(2));
       state.transactions.unshift({
         id: "tx-" + Date.now(),
