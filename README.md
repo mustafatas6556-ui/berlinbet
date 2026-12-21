@@ -2,13 +2,13 @@
 
 ## Render ile kalıcı web yayını
 
-Render yayını, `render-app/` içindeki mevcut telefon tasarımını kullanır. Ziyaretçiler Supabase’de saklanan ortak lig seçimini, maç akışını, bakiye ve kuponları görür. Bakiye & API bölümünden ligleri arayıp seçmek, seçimi tüm cihazlarda günceller. Her seçili lig The Odds API kotasını kullanır. Son başarılı maç verisi ortak saklanır ve API geçici olarak hata verirse ekranda tutulur. Site, ortak bir parolayla korunur.
+Render yayını, `render-app/` içindeki mevcut telefon tasarımını kullanır. Ziyaretçiler Supabase’de saklanan ortak lig seçimini, maç akışını, bakiyeyi ve oynanmış kuponları görür. Açık kupon seçimleri cihazda kalır. Bakiye & API bölümünden ligleri arayıp seçmek, seçimi tüm cihazlarda günceller. Her seçili lig The Odds API kotasını kullanır. Son başarılı maç verisi ortak saklanır ve API geçici olarak hata verirse ekranda tutulur. Site, ortak kullanıcı adı ve şifreyle korunur.
 
 1. [Render Blueprint’i başlat](https://render.com/deploy?repo=https://github.com/mustafatas6556-ui/berlinbet) ve GitHub erişimini onayla.
 2. Supabase projesinde SQL Editor’ü açıp `shared-state-setup.sql` dosyasını çalıştır.
 3. Supabase **Project Settings → API Keys** içinden Project URL ve **Secret key** (veya eski `service_role` anahtarı) al. Render Environment ayarlarına `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` olarak gir. Gizli anahtarı sohbete veya depoya koyma.
-4. Deploy formunda `SITE_PASSWORD` için güçlü site parolası ve `ODDS_API_KEY` için The Odds API anahtarı gir. Bu değerler depoya eklenmez.
-5. Render servisi hazır olduğunda verdiği `onrender.com` adresini aç. Parolayı bilen herkes aynı maç, bakiye ve kupon verisini görür ve değiştirebilir.
+4. Deploy formunda `SITE_USERNAME` için ortak kullanıcı adı, `SITE_PASSWORD` için güçlü site şifresi ve `ODDS_API_KEY` için The Odds API anahtarı gir. Bu değerleri depoya veya sohbete ekleme.
+5. Render servisi hazır olduğunda verdiği `onrender.com` adresini aç. Ortak kullanıcı adı ve şifreyi bilen herkes aynı bakiye ve oynanmış kuponları görür ve değiştirebilir.
 
 Ücretsiz Render servisi bir süre kullanılmayınca uykuya geçebilir; sonraki ilk açılış daha yavaş olabilir. Ortak bakiye ve kuponlar Supabase’de saklanır.
 

@@ -7,6 +7,7 @@ const root = __dirname;
 const port = Number(process.env.PORT || 4173);
 const apiKey = process.env.ODDS_API_KEY || "";
 const leagueKey = process.env.ODDS_LEAGUE_KEY || "soccer_turkey_super_league";
+const siteUsername = (process.env.SITE_USERNAME || "").trim();
 const sitePassword = process.env.SITE_PASSWORD || "";
 const supabaseUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
 const supabaseServiceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
@@ -38,7 +39,7 @@ function sendJson(res, status, value) {
 }
 
 function sessionToken() {
-  return crypto.createHmac("sha256", sitePassword).update("berlinbet-site-session").digest("base64url");
+  return crypto.createHmac("sha256", sitePassword).update(`berlinbet-site-session:${siteUsername}`).digest("base64url");
 }
 
 function isAuthorized(req) {
@@ -57,13 +58,13 @@ function isAuthorized(req) {
 
 function loginPage(error = "") {
   const message = error
-    ? '<p class="error">Şifre hatalı. Tekrar deneyin.</p>'
+    ? '<p class="error">Kullanıcı adı veya şifre hatalı. Tekrar deneyin.</p>'
     : "";
   return `<!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>BERLINBET — Giriş</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07090c;color:#e2e8f0;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.card{width:min(100% - 32px,360px);padding:24px;background:#16191f;border:1px solid rgba(255,255,255,.16);border-radius:16px;box-shadow:0 8px 24px #0008}h1{margin:0 0 8px;color:#7dd3fc;font-size:20px;text-align:center}p{margin:0 0 20px;color:#9ca3af;text-align:center}label{display:block;margin-bottom:6px;color:#9ca3af;font-size:12px}input,button{width:100%;min-height:44px;border-radius:8px;font:inherit}input{padding:10px;background:#1d2129;border:1px solid rgba(255,255,255,.16);color:#e2e8f0}button{margin-top:12px;border:0;background:#e6ff00;color:#0d0f12;font-weight:800}.error{margin:10px 0 0;color:#fca5a5;font-size:13px}
-</style></head><body><main class="card"><h1>BERLINBET</h1><p>Devam etmek için site şifresini girin.</p>${message}<form method="post" action="/login"><label for="password">Site şifresi</label><input id="password" name="password" type="password" autocomplete="current-password" required autofocus><button type="submit">Giriş yap</button></form></main></body></html>`;
+</style></head><body><main class="card"><h1>BERLINBET</h1><p>Devam etmek için kullanıcı adı ve şifreyi girin.</p>${message}<form method="post" action="/login"><label for="username">Kullanıcı adı</label><input id="username" name="username" type="text" autocomplete="username" required autofocus><label for="password">Şifre</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit">Giriş yap</button></form></main></body></html>`;
 }
 
 function readForm(req, maxBytes = 16_384) {
@@ -295,6 +296,7 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, {
       ok: true,
       configured: {
+        siteUsername: !!siteUsername,
         sitePassword: !!sitePassword,
         oddsApi: !!apiKey,
         apiFootball: !!apiFootballKey,
@@ -308,15 +310,20 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "POST" && url.pathname === "/login") {
-    if (!sitePassword) {
-      return send(res, 503, "text/plain; charset=utf-8", "Site password is not configured.");
+    if (!siteUsername || !sitePassword) {
+      return send(res, 503, "text/plain; charset=utf-8", "Site username and password are not configured.");
     }
     try {
       const form = await readForm(req);
-      const supplied = Buffer.from(form.get("password") || "");
-      const expected = Buffer.from(sitePassword);
-      const matches = supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
-      if (!matches) return send(res, 401, "text/html; charset=utf-8", loginPage("wrong"));
+      const suppliedUsername = Buffer.from((form.get("username") || "").trim());
+      const expectedUsername = Buffer.from(siteUsername);
+      const suppliedPassword = Buffer.from(form.get("password") || "");
+      const expectedPassword = Buffer.from(sitePassword);
+      const usernameMatches = suppliedUsername.length === expectedUsername.length
+        && crypto.timingSafeEqual(suppliedUsername, expectedUsername);
+      const passwordMatches = suppliedPassword.length === expectedPassword.length
+        && crypto.timingSafeEqual(suppliedPassword, expectedPassword);
+      if (!usernameMatches || !passwordMatches) return send(res, 401, "text/html; charset=utf-8", loginPage("wrong"));
       const secure = req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
       res.writeHead(303, {
         Location: "/",
@@ -330,8 +337,8 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (!sitePassword) {
-    return send(res, 503, "text/plain; charset=utf-8", "Site password is not configured.");
+  if (!siteUsername || !sitePassword) {
+    return send(res, 503, "text/plain; charset=utf-8", "Site username and password are not configured.");
   }
   if (!isAuthorized(req)) {
     if (url.pathname.startsWith("/api/")) return sendJson(res, 401, { error: "Authentication required" });

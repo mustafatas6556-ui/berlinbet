@@ -8,6 +8,8 @@ services:
     startCommand: npm start
     healthCheckPath: /healthz
     envVars:
+      - key: SITE_USERNAME
+        sync: false
       - key: SITE_PASSWORD
         sync: false
       - key: ODDS_API_KEY
