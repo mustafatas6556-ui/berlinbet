@@ -3195,32 +3195,27 @@
         apiUnavailable = true;
       }
 
-      if (!Array.isArray(games) || !games.length) {
-        games = [{
-          id: "test-match-a-b",
-          sport_title: "Test Lig",
-          home_team: "A Takımı",
-          away_team: "B Takımı",
-          commence_time: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-          bookmakers: [{
-            markets: [{
-              outcomes: [
-                { name: "A Takımı", price: 2.10 },
-                { name: "Draw", price: 3.40 },
-                { name: "B Takımı", price: 3.20 }
-              ]
-            }]
+      const testFixture = {
+        id: "test-match-a-b",
+        sport_title: "Test Lig",
+        home_team: "A Takımı",
+        away_team: "B Takımı",
+        commence_time: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        bookmakers: [{
+          markets: [{
+            outcomes: [
+              { name: "A Takımı", price: 2.10 },
+              { name: "Draw", price: 3.40 },
+              { name: "B Takımı", price: 3.20 }
+            ]
           }]
-        }];
+        }]
+      };
+      if (!Array.isArray(games)) games = [];
+      if (!games.some((game) => game.id === testFixture.id)) {
+        games = [...games, testFixture];
         liveScores = [];
         usingTestFixture = true;
-      }
-
-      if (!Array.isArray(games) || !games.length) {
-        fixtures = [];
-        if (st) st.textContent = apiUnavailable ? "API bağlantısı yok" : "Canlı API · maç yok";
-        renderMatches();
-        return;
       }
 
       try {
@@ -3257,7 +3252,11 @@
           };
         });
         if (st) st.textContent = usingTestFixture
-          ? "Test maçı · API bağlantısı yok"
+          ? apiUnavailable
+            ? usingCachedFixtures
+              ? "Kayıtlı maçlar + test maçı · API bağlantısı yok"
+              : "Test maçı · API bağlantısı yok"
+            : "Canlı API · test maçı"
           : usingCachedFixtures
             ? "Kayıtlı maçlar · API bağlantısı yok"
             : "Canlı API";
