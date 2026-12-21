@@ -349,8 +349,11 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/api/state") {
     try {
       return sendJson(res, 200, await readSharedState());
-    } catch {
-      return sendJson(res, 503, { error: "Shared state database is unavailable" });
+    } catch (error) {
+      return sendJson(res, 503, {
+        error: "Shared state database is unavailable",
+        detail: error?.message || "Unknown database error"
+      });
     }
   }
 
