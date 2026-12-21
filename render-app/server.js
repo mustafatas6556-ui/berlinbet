@@ -8,8 +8,8 @@ const port = Number(process.env.PORT || 4173);
 const apiKey = process.env.ODDS_API_KEY || "";
 const leagueKey = process.env.ODDS_LEAGUE_KEY || "soccer_turkey_super_league";
 const sitePassword = process.env.SITE_PASSWORD || "";
-const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const supabaseUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+const supabaseServiceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 const apiFootballKey = process.env.API_FOOTBALL_KEY || "";
 const apiFootballCache = new Map();
 const apiFootballCacheTtlMs = 5 * 60 * 1000;
@@ -145,7 +145,10 @@ async function supabaseRequest(pathname, options = {}) {
 
 async function readSharedState() {
   const response = await supabaseRequest(`${stateTable}?id=eq.1&select=state,updated_at`);
-  if (!response.ok) throw new Error("Shared state read failed");
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Shared state read failed (${response.status}): ${text.slice(0, 500)}`);
+  }
   const rows = await response.json();
   if (!rows.length) return { initialized: false, state: defaultSharedState, updatedAt: "" };
   return {
@@ -178,7 +181,10 @@ async function writeSharedState(state) {
         headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
         body: JSON.stringify({ id: 1, state: nextState, updated_at: new Date().toISOString() })
       });
-  if (!response.ok) throw new Error("Shared state write failed");
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Shared state write failed (${response.status}): ${text.slice(0, 500)}`);
+  }
   return readSharedState();
 }
 
