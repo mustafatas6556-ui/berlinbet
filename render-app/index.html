@@ -1760,7 +1760,6 @@
               </div>
               <div style="display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap;">
                 <button type="button" class="btn-ghost" onclick="resetBalanceTo100k()">100.000 TL Yap</button>
-                <button type="button" class="btn-ghost" onclick="resetAllDemoData()">Verileri Sıfırla</button>
               </div>
             </div>
 
@@ -3150,19 +3149,6 @@
       state.balance = INITIAL_BALANCE;
       saveState();
       updateBadges();
-      renderWalletView();
-    }
-
-    function resetAllDemoData() {
-      localStorage.removeItem(STORAGE_KEY);
-      state = defaultState();
-      fixtures = [];
-      saveState();
-      updateBadges();
-      renderLeagueFilterStrip();
-      renderMatches();
-      renderSlip();
-      renderCouponsView();
       renderWalletView();
     }
 
