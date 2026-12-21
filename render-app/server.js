@@ -10,6 +10,9 @@ const leagueKey = process.env.ODDS_LEAGUE_KEY || "soccer_turkey_super_league";
 const sitePassword = process.env.SITE_PASSWORD || "";
 const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const apiFootballKey = process.env.API_FOOTBALL_KEY || "";
+const apiFootballCache = new Map();
+const apiFootballCacheTtlMs = 5 * 60 * 1000;
 const stateTable = "berlinbet_shared_state";
 const cacheTtlMs = 60 * 60 * 1000;
 const cache = new Map();
@@ -233,6 +236,68 @@ function apiUrl(pathname, query) {
   return `https://api.the-odds-api.com/v4${pathname}?${params}`;
 }
 
+async function apiFootballJson(pathname) {
+  const response = await fetch(`https://v3.football.api-sports.io${pathname}`, {
+    headers: { "x-apisports-key": apiFootballKey }
+  });
+  const payload = await response.json();
+  if (!response.ok || payload.errors && Object.keys(payload.errors).length) {
+    throw new Error(payload.message || "API-Football request failed");
+  }
+  return payload.response || [];
+}
+
+async function fetchApiFootballResults() {
+  const now = new Date();
+  const start = new Date(now);
+  start.setUTCDate(start.getUTCDate() - 3);
+  const end = new Date(now);
+  end.setUTCDate(end.getUTCDate() + 1);
+  const from = start.toISOString().slice(0, 10);
+  const to = end.toISOString().slice(0, 10);
+  const cacheKey = `${from}:${to}`;
+  const cached = apiFootballCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.data;
+
+  const fixtures = await apiFootballJson(`/fixtures?from=${from}&to=${to}&timezone=Europe/Istanbul`);
+  const settled = fixtures
+    .filter((item) => ["FT", "AET", "PEN"].includes(item.fixture?.status?.short))
+    .slice(0, 10);
+
+  const details = await Promise.all(settled.map(async (item) => {
+    const id = item.fixture?.id;
+    if (!id) return null;
+    try {
+      const [events, statistics] = await Promise.all([
+        apiFootballJson(`/fixtures/events?fixture=${id}`),
+        apiFootballJson(`/fixtures/statistics?fixture=${id}`)
+      ]);
+      return {
+        id,
+        status: item.fixture.status.short,
+        home: item.teams?.home?.name || "",
+        away: item.teams?.away?.name || "",
+        fullTime: {
+          home: item.goals?.home,
+          away: item.goals?.away
+        },
+        halfTime: {
+          home: item.score?.halftime?.home,
+          away: item.score?.halftime?.away
+        },
+        events,
+        statistics
+      };
+    } catch {
+      return null;
+    }
+  }));
+
+  const data = details.filter(Boolean);
+  apiFootballCache.set(cacheKey, { data, expiresAt: Date.now() + apiFootballCacheTtlMs });
+  return data;
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
 
@@ -295,6 +360,15 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, await writeSharedState(incoming));
     } catch {
       return sendJson(res, 503, { error: "Shared state database is unavailable" });
+    }
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/football-results") {
+    if (!apiFootballKey) return sendJson(res, 503, { error: "API-Football key is not configured" });
+    try {
+      return sendJson(res, 200, await fetchApiFootballResults());
+    } catch (error) {
+      return sendJson(res, 502, { error: error.message || "API-Football is unavailable" });
     }
   }
 

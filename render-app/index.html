@@ -2801,6 +2801,126 @@
       };
     }
 
+    function normalizeTeamName(name) {
+      return String(name || "")
+        .toLocaleLowerCase("tr-TR")
+        .replace(/[ı]/g, "i")
+        .replace(/[^a-z0-9çğıöşü\s]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function findApiFootballResult(results, leg) {
+      const home = normalizeTeamName(leg.home);
+      const away = normalizeTeamName(leg.away);
+      return results.find((result) => {
+        const resultHome = normalizeTeamName(result.home);
+        const resultAway = normalizeTeamName(result.away);
+        return (resultHome === home && resultAway === away)
+          || (resultHome.includes(home) && resultAway.includes(away))
+          || (home.includes(resultHome) && away.includes(resultAway));
+      }) || null;
+    }
+
+    function resultStat(result, teamName, statName) {
+      if (!Array.isArray(result.statistics)) return null;
+      const team = normalizeTeamName(teamName);
+      for (const teamStats of result.statistics) {
+        const teamLabel = normalizeTeamName(teamStats.team?.name || "");
+        if (teamLabel && teamLabel !== team && !team.includes(teamLabel) && !teamLabel.includes(team)) continue;
+        for (const item of teamStats.statistics || []) {
+          if (item.type !== statName) continue;
+          if (typeof item.value === "number") return item.value;
+          if (typeof item.value === "string") return Number(item.value.replace("%", "").replace(",", ".")) || 0;
+        }
+      }
+      return null;
+    }
+
+    function evaluateFinalLeg(leg, result) {
+      if (!result) return null;
+      const hs = Number(result.fullTime?.home);
+      const as = Number(result.fullTime?.away);
+      if (!Number.isFinite(hs) || !Number.isFinite(as)) return null;
+
+      const key = leg.pickKey;
+      const total = hs + as;
+      const htHs = Number(result.halfTime?.home);
+      const htAs = Number(result.halfTime?.away);
+      const secondHs = Number.isFinite(htHs) ? hs - htHs : null;
+      const secondAs = Number.isFinite(htAs) ? as - htAs : null;
+      let won = null;
+
+      if (key === "MS 1") won = hs > as;
+      else if (key === "MS X") won = hs === as;
+      else if (key === "MS 2") won = as > hs;
+      else if (key === "ÇŞ 1X") won = hs >= as;
+      else if (key === "ÇŞ 12") won = hs !== as;
+      else if (key === "ÇŞ X2") won = as >= hs;
+      else if (key === "KG Var") won = hs > 0 && as > 0;
+      else if (key === "KG Yok") won = hs === 0 || as === 0;
+      else if (key === "İY KG Var") won = Number.isFinite(htHs) && Number.isFinite(htAs) && htHs > 0 && htAs > 0;
+      else if (key === "2Y KG Var") won = secondHs !== null && secondAs !== null && secondHs > 0 && secondAs > 0;
+      else if (key === "DNB 1") won = hs > as;
+      else if (key === "DNB 2") won = as > hs;
+      else if (key.startsWith("Skor ")) {
+        const match = key.match(/(\d+)-(\d+)/);
+        won = !!match && hs === Number(match[1]) && as === Number(match[2]);
+      } else if (key.includes("Üst")) {
+        const match = key.match(/(\d+(?:[.,]\d+)?)\s*Üst/);
+        won = !!match && total > Number(match[1].replace(",", "."));
+      } else if (key.includes("Alt")) {
+        const match = key.match(/(\d+(?:[.,]\d+)?)\s*Alt/);
+        won = !!match && total < Number(match[1].replace(",", "."));
+      } else if (key === "Toplam Gol Tek") won = total % 2 === 1;
+      else if (key === "Toplam Gol Çift") won = total % 2 === 0;
+      else if (key === "Ev Gol Yemez") won = as === 0;
+      else if (key === "Dep Gol Yemez") won = hs === 0;
+      else if (key.startsWith("Korner ")) {
+        const cornersHome = resultStat(result, result.home, "Corner Kicks");
+        const cornersAway = resultStat(result, result.away, "Corner Kicks");
+        if (Number.isFinite(cornersHome) && Number.isFinite(cornersAway)) {
+          const corners = cornersHome + cornersAway;
+          const match = key.match(/(\d+(?:[.,]\d+)?)\s*(Üst|Alt)/);
+          if (match) won = match[2] === "Üst" ? corners > Number(match[1]) : corners < Number(match[1]);
+          else if (key === "Korner 1") won = cornersHome > cornersAway;
+          else if (key === "Korner X") won = cornersHome === cornersAway;
+          else if (key === "Korner 2") won = cornersAway > cornersHome;
+        }
+      } else if (key.startsWith("Kart ")) {
+        const yellowHome = resultStat(result, result.home, "Yellow Cards");
+        const yellowAway = resultStat(result, result.away, "Yellow Cards");
+        if (Number.isFinite(yellowHome) && Number.isFinite(yellowAway)) {
+          const cards = yellowHome + yellowAway;
+          const match = key.match(/(\d+(?:[.,]\d+)?)\s*Üst/);
+          if (match) won = cards > Number(match[1]);
+        }
+      } else if (key === "Kırmızı Kart Var") {
+        won = Array.isArray(result.events)
+          && result.events.some((event) => event.type === "Card" && event.detail === "Red Card");
+      }
+
+      return won;
+    }
+
+    async function settlePendingCouponsWithApiFootball() {
+      try {
+        const response = await fetch("/api/football-results", { cache: "no-store" });
+        if (!response.ok) return;
+        const results = await response.json();
+        if (!Array.isArray(results) || !results.length) return;
+
+        for (const coupon of state.coupons) {
+          if (coupon.status !== "pending" || !Array.isArray(coupon.legs) || !coupon.legs.length) continue;
+          const legResults = coupon.legs.map((leg) => evaluateFinalLeg(leg, findApiFootballResult(results, leg)));
+          if (legResults.some((result) => result === null)) continue;
+
+          const won = legResults.every((result) => result === true);
+          settleCoupon(coupon.id, won ? "won" : "lost");
+        }
+      } catch {}
+    }
+
     function renderCouponStatusStrip() {
       const strip = document.getElementById("couponStatusStrip");
       if (!strip) return;
@@ -2940,8 +3060,6 @@
               <div class="coupon-legs">${legsHtml}</div>
               <div class="coupon-actions">
                 ${c.status === "pending" ? `
-                  <button type="button" class="btn-lime-sm" onclick="settleCoupon('${escapeHtml(c.id)}', 'won')">Kazandı Say</button>
-                  <button type="button" class="btn-danger-sm" onclick="settleCoupon('${escapeHtml(c.id)}', 'lost')">Kaybetti Say</button>
                   <button type="button" class="btn-ghost" onclick="cancelCoupon('${escapeHtml(c.id)}')">İptal Et</button>
                 ` : ""}
               </div>
@@ -3259,6 +3377,7 @@
           ? "Kayıtlı maçlar · API bağlantısı yok"
           : "Canlı API";
       renderMatches();
+      settlePendingCouponsWithApiFootball();
     }
 
     // Başlangıç
