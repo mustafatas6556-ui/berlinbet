@@ -302,7 +302,15 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
 
   if (req.method === "GET" && url.pathname === "/healthz") {
-    return sendJson(res, 200, { ok: true });
+    return sendJson(res, 200, {
+      ok: true,
+      configured: {
+        sitePassword: !!sitePassword,
+        oddsApi: !!apiKey,
+        apiFootball: !!apiFootballKey,
+        supabase: !!supabaseUrl && !!supabaseServiceRoleKey
+      }
+    });
   }
 
   if (req.method === "GET" && url.pathname === "/login") {

@@ -3303,11 +3303,20 @@
       let games = [];
       let liveScores = [];
       let usingCachedFixtures = false;
-      let usingTestFixture = false;
       let apiUnavailable = false;
+      let apiStatusMessage = "";
       try {
         const res = await fetch("/api/odds");
-        if (!res.ok) throw new Error("API");
+        if (!res.ok) {
+          let error;
+          try {
+            error = await res.json();
+          } catch {}
+          apiStatusMessage = error?.error === "Odds API key is not configured"
+            ? "The Odds API anahtarı ayarlı değil"
+            : "The Odds API erişilemiyor";
+          throw new Error("API");
+        }
         games = await res.json();
         if (!Array.isArray(games)) throw new Error("Invalid odds response");
         try {
@@ -3378,36 +3387,13 @@
         apiUnavailable = true;
       }
 
-      if (apiUnavailable && fixtures.length === 0) {
-        fixtures = INITIAL_FIXTURES.map((fixture) => ({ ...fixture }));
-        usingCachedFixtures = false;
-      }
-
-      if (!fixtures.some((fixture) => fixture.id === "test-match-a-b")) {
-        fixtures.push({
-          id: "test-match-a-b",
-          league: "Test Lig",
-          home: "A Takımı",
-          away: "B Takımı",
-          isLive: false,
-          minute: 0,
-          homeScore: 0,
-          awayScore: 0,
-          kickoff: new Date(Date.now() + 60 * 60 * 1000).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }),
-          markets: buildFixtureMarkets(2.10, 3.40, 3.20)
-        });
-        usingTestFixture = true;
-      }
-
-      if (st) st.textContent = usingTestFixture
-        ? apiUnavailable
-          ? usingCachedFixtures
-            ? "Kayıtlı maçlar + test maçı · API bağlantısı yok"
-            : "Test maçı · API bağlantısı yok"
-          : "Canlı API · test maçı"
-        : usingCachedFixtures
-          ? "Kayıtlı maçlar · API bağlantısı yok"
+      if (st) {
+        st.textContent = apiUnavailable
+          ? (usingCachedFixtures
+            ? "Kayıtlı maçlar · " + (apiStatusMessage || "API bağlantısı yok")
+            : apiStatusMessage || "Maçlar yüklenemedi")
           : "Canlı API";
+      }
       renderMatches();
       settlePendingCouponsWithApiFootball();
     }
