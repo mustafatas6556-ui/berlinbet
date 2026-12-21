@@ -3351,6 +3351,11 @@
         apiUnavailable = true;
       }
 
+      if (apiUnavailable && fixtures.length === 0) {
+        fixtures = INITIAL_FIXTURES.map((fixture) => ({ ...fixture }));
+        usingCachedFixtures = false;
+      }
+
       if (!fixtures.some((fixture) => fixture.id === "test-match-a-b")) {
         fixtures.push({
           id: "test-match-a-b",
