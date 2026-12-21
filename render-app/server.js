@@ -19,7 +19,8 @@ const cache = new Map();
 const inFlight = new Map();
 const defaultSharedState = {
   balance: 100000,
-  coupons: []
+  coupons: [],
+  selectedApiLeagues: [leagueKey]
 };
 
 function send(res, status, type, body, extraHeaders = {}) {
@@ -105,9 +106,13 @@ function normalizeSharedState(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   if (!Number.isFinite(value.balance) || value.balance < 0) return null;
   if (!Array.isArray(value.coupons) || value.coupons.length > 5000) return null;
+  const selectedApiLeagues = Array.isArray(value.selectedApiLeagues)
+    ? [...new Set(value.selectedApiLeagues.filter((key) => typeof key === "string" && /^[a-z0-9_]+$/.test(key)))]
+    : [...defaultSharedState.selectedApiLeagues];
   return {
     balance: value.balance,
-    coupons: value.coupons
+    coupons: value.coupons,
+    selectedApiLeagues
   };
 }
 

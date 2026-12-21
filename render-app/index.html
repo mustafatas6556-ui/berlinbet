@@ -1802,7 +1802,7 @@
               </p>
               <div id="apiLeaguesGrid" class="api-leagues-grid"></div>
               <p style="font-size: 10px; color: var(--text-muted); margin-top: 8px;">
-                Lig seçimi bu cihazda geçerlidir; bakiye ve yapılan kuponlar cihazlar arasında eşitlenir.
+                Açık kupon seçimleri bu cihazda kalır; lig seçimi, bakiye ve oynanmış kuponlar ortak kullanılır.
               </p>
             </div>
           </div>
@@ -2228,7 +2228,8 @@
     function sharedStatePayload() {
       return {
         balance: state.balance,
-        coupons: state.coupons
+        coupons: state.coupons,
+        selectedApiLeagues: state.selectedApiLeagues
       };
     }
 
@@ -3385,11 +3386,15 @@
 
     function applySharedState(shared) {
       if (!shared?.state) return;
+      const previousLeagues = JSON.stringify(state.selectedApiLeagues || []);
       applyingRemoteState = true;
       state = {
         ...state,
         balance: shared.state.balance,
-        coupons: shared.state.coupons
+        coupons: shared.state.coupons,
+        selectedApiLeagues: Array.isArray(shared.state.selectedApiLeagues)
+          ? shared.state.selectedApiLeagues
+          : state.selectedApiLeagues
       };
       lastSharedPayload = JSON.stringify(sharedStatePayload());
       lastSharedUpdatedAt = shared.updatedAt || lastSharedUpdatedAt;
@@ -3404,6 +3409,7 @@
       renderCouponStatusStrip();
       renderCouponsView();
       renderWalletView();
+      if (previousLeagues !== JSON.stringify(state.selectedApiLeagues || [])) refreshBulletin();
     }
 
     async function syncSharedState(initial = false) {
