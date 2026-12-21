@@ -3469,7 +3469,7 @@
     discoverAllApiLeagues();
     syncSharedState(true).then(() => refreshBulletin());
     setInterval(() => syncSharedState(false), 3000);
-    setInterval(refreshBulletin, 60_000);
+    setInterval(refreshBulletin, 60 * 60 * 1000);
   </script>
 </body>
 </html>
