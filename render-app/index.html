@@ -3195,29 +3195,6 @@
         apiUnavailable = true;
       }
 
-      const testFixture = {
-        id: "test-match-a-b",
-        sport_title: "Test Lig",
-        home_team: "A Takımı",
-        away_team: "B Takımı",
-        commence_time: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-        bookmakers: [{
-          markets: [{
-            outcomes: [
-              { name: "A Takımı", price: 2.10 },
-              { name: "Draw", price: 3.40 },
-              { name: "B Takımı", price: 3.20 }
-            ]
-          }]
-        }]
-      };
-      if (!Array.isArray(games)) games = [];
-      if (!games.some((game) => game.id === testFixture.id)) {
-        games = [...games, testFixture];
-        liveScores = [];
-        usingTestFixture = true;
-      }
-
       try {
         const scoreById = new Map(
           (Array.isArray(liveScores) ? liveScores : []).map((game) => [game.id, game])
@@ -3251,19 +3228,36 @@
             markets: buildFixtureMarkets(o1, oX, o2)
           };
         });
-        if (st) st.textContent = usingTestFixture
-          ? apiUnavailable
-            ? usingCachedFixtures
-              ? "Kayıtlı maçlar + test maçı · API bağlantısı yok"
-              : "Test maçı · API bağlantısı yok"
-            : "Canlı API · test maçı"
-          : usingCachedFixtures
-            ? "Kayıtlı maçlar · API bağlantısı yok"
-            : "Canlı API";
       } catch {
         fixtures = [];
-        if (st) st.textContent = "API bağlantısı yok";
+        apiUnavailable = true;
       }
+
+      if (!fixtures.some((fixture) => fixture.id === "test-match-a-b")) {
+        fixtures.push({
+          id: "test-match-a-b",
+          league: "Test Lig",
+          home: "A Takımı",
+          away: "B Takımı",
+          isLive: false,
+          minute: 0,
+          homeScore: 0,
+          awayScore: 0,
+          kickoff: new Date(Date.now() + 60 * 60 * 1000).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }),
+          markets: buildFixtureMarkets(2.10, 3.40, 3.20)
+        });
+        usingTestFixture = true;
+      }
+
+      if (st) st.textContent = usingTestFixture
+        ? apiUnavailable
+          ? usingCachedFixtures
+            ? "Kayıtlı maçlar + test maçı · API bağlantısı yok"
+            : "Test maçı · API bağlantısı yok"
+          : "Canlı API · test maçı"
+        : usingCachedFixtures
+          ? "Kayıtlı maçlar · API bağlantısı yok"
+          : "Canlı API";
       renderMatches();
     }
 
