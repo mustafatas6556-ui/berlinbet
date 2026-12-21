@@ -3158,6 +3158,7 @@
       let games = [];
       let liveScores = [];
       let usingCachedFixtures = false;
+      let usingTestFixture = false;
       let apiUnavailable = false;
       try {
         const res = await fetch("/api/odds");
@@ -3192,6 +3193,27 @@
         liveScores = state.cachedScores;
         usingCachedFixtures = games.length > 0;
         apiUnavailable = true;
+      }
+
+      if (!Array.isArray(games) || !games.length) {
+        games = [{
+          id: "test-match-a-b",
+          sport_title: "Test Lig",
+          home_team: "A Takımı",
+          away_team: "B Takımı",
+          commence_time: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+          bookmakers: [{
+            markets: [{
+              outcomes: [
+                { name: "A Takımı", price: 2.10 },
+                { name: "Draw", price: 3.40 },
+                { name: "B Takımı", price: 3.20 }
+              ]
+            }]
+          }]
+        }];
+        liveScores = [];
+        usingTestFixture = true;
       }
 
       if (!Array.isArray(games) || !games.length) {
@@ -3234,7 +3256,11 @@
             markets: buildFixtureMarkets(o1, oX, o2)
           };
         });
-        if (st) st.textContent = usingCachedFixtures ? "Kayıtlı maçlar · API bağlantısı yok" : "Canlı API";
+        if (st) st.textContent = usingTestFixture
+          ? "Test maçı · API bağlantısı yok"
+          : usingCachedFixtures
+            ? "Kayıtlı maçlar · API bağlantısı yok"
+            : "Canlı API";
       } catch {
         fixtures = [];
         if (st) st.textContent = "API bağlantısı yok";
@@ -3266,10 +3292,10 @@
           ? shared.state.selectedApiLeagues
           : state.selectedApiLeagues,
         cachedFixtures: Array.isArray(shared.state.cachedFixtures)
-          ? shared.state.cachedFixtures
+          ? (shared.state.cachedFixtures.length ? shared.state.cachedFixtures : state.cachedFixtures)
           : state.cachedFixtures,
         cachedScores: Array.isArray(shared.state.cachedScores)
-          ? shared.state.cachedScores
+          ? (shared.state.cachedScores.length ? shared.state.cachedScores : state.cachedScores)
           : state.cachedScores
       };
       lastSharedPayload = JSON.stringify(sharedStatePayload());
